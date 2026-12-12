@@ -28,6 +28,7 @@
     scriptBadge: document.getElementById('scriptBadge'),
     strokeCountBadge: document.getElementById('strokeCountBadge'),
     pencilOnlyBadge: document.getElementById('pencilOnlyBadge'),
+    feelingEmoji: document.getElementById('feelingEmoji'),
     charNameRow: document.getElementById('charNameRow'),
     targetCharInline: document.getElementById('targetCharInline'),
     nextStrokeHint: document.getElementById('nextStrokeHint'),
@@ -495,6 +496,16 @@
       }
     }
 
+    if (dom.feelingEmoji) {
+      if (q.emoji) {
+        dom.feelingEmoji.textContent = q.emoji;
+        dom.feelingEmoji.classList.remove('hidden');
+      } else {
+        dom.feelingEmoji.textContent = '';
+        dom.feelingEmoji.classList.add('hidden');
+      }
+    }
+
     dom.charNameRow.innerHTML = '';
     dom.charNameRow.style.setProperty('--name-len', String(Math.max(1, q.chars.length)));
     q.chars.forEach(function (ch, idx) {
@@ -510,14 +521,19 @@
     dom.targetCharInline.textContent = q.targetChar;
 
     if (dom.charImageSearchLink) {
-      const query = q.displayName + ' ' + q.seriesLabel + ' キャラクター';
-      dom.charImageSearchLink.href =
-        'https://www.google.com/search?tbm=isch&safe=active&q=' +
-        encodeURIComponent(query);
-      dom.charImageSearchLink.setAttribute(
-        'aria-label',
-        q.displayName + '（' + q.seriesLabel + '）の Google 画像検索を新しいタブでひらく'
-      );
+      if (q.kind === 'feeling') {
+        dom.charImageSearchLink.classList.add('hidden');
+      } else {
+        const query = q.displayName + ' ' + q.seriesLabel + ' キャラクター';
+        dom.charImageSearchLink.href =
+          'https://www.google.com/search?tbm=isch&safe=active&q=' +
+          encodeURIComponent(query);
+        dom.charImageSearchLink.setAttribute(
+          'aria-label',
+          q.displayName + '（' + q.seriesLabel + '）の Google 画像検索を新しいタブでひらく'
+        );
+        dom.charImageSearchLink.classList.remove('hidden');
+      }
     }
 
     buildGuideSamples(q.targetChar);
@@ -654,7 +670,7 @@
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
     allBtn.className = 'setting-chip' + (state.seriesFilter === 'all' ? ' is-active' : '');
-    allBtn.textContent = 'ぜんぶ（6さくひん）';
+    allBtn.textContent = 'ぜんぶ（' + SERIES.length + 'しゅるい）';
     allBtn.setAttribute('data-series', 'all');
     dom.seriesChips.appendChild(allBtn);
 

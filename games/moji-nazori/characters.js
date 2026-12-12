@@ -36,7 +36,12 @@
         'ひとかげ',
         'ぜにがめ',
         'やどん',
-        'とげぴー'
+        'とげぴー',
+        'もくろー',
+        'げっこうが',
+        'わんぱち',
+        'かいりゅう',
+        'れっくうざ'
       ]
     },
     {
@@ -62,7 +67,12 @@
         'うぃっしゅみーめる',
         'あひるのぺっくる',
         'ぼんぼんりぼん',
-        'まるもふびより'
+        'まるもふびより',
+        'はなまるおばけ',
+        'うさはな',
+        'きりみちゃん',
+        'ころころくりりん',
+        'しゅがーばにーず'
       ]
     },
     {
@@ -88,7 +98,12 @@
         'ころころころにゃん',
         'ぽかんとたん',
         'しゅがーここむー',
-        'いしよわちゃん'
+        'いしよわちゃん',
+        'たぴおか',
+        'ふろしき',
+        'ざっそう',
+        'あふろけん',
+        'みかんぼうや'
       ]
     },
     {
@@ -146,6 +161,42 @@
         'びーびー',
         'ききりん',
         'そーだおじさん'
+      ]
+    },
+    {
+      id: 'kimochi',
+      label: 'きもちのことば',
+      fromText: 'きもちのことば より',
+      kind: 'feeling',
+      badgeColor: '#f59e0b',
+      characters: [
+        { text: 'うれしい', emoji: '😄' },
+        { text: 'たのしい', emoji: '😆' },
+        { text: 'かなしい', emoji: '😢' },
+        { text: 'さびしい', emoji: '🥺' },
+        { text: 'くやしい', emoji: '😣' },
+        { text: 'はずかしい', emoji: '😳' },
+        { text: 'こわい', emoji: '😨' },
+        { text: 'おこった', emoji: '😠' },
+        { text: 'びっくり', emoji: '😲' },
+        { text: 'どきどき', emoji: '💓' },
+        { text: 'わくわく', emoji: '✨' },
+        { text: 'ほっとした', emoji: '😌' },
+        { text: 'ねむい', emoji: '😴' },
+        { text: 'つかれた', emoji: '😮‍💨' },
+        { text: 'おいしい', emoji: '😋' },
+        { text: 'だいすき', emoji: '🥰' },
+        { text: 'ありがとう', emoji: '🙏' },
+        { text: 'ごめんね', emoji: '🙇' },
+        { text: 'やさしい', emoji: '😊' },
+        { text: 'むずかしい', emoji: '' },
+        { text: 'かんたん', emoji: '' },
+        { text: 'もやもや', emoji: '' },
+        { text: 'いらいら', emoji: '' },
+        { text: 'がんばった', emoji: '' },
+        { text: 'おもしろい', emoji: '' },
+        { text: 'ふしぎ', emoji: '' },
+        { text: 'すっきり', emoji: '' }
       ]
     }
   ];
@@ -213,17 +264,21 @@
 
     const poolSeries = activeSeries.length > 0 ? activeSeries : SERIES;
 
-    // 各作品のキャラクター数に比例した出現比率になるよう、全対象キャラをフラットに展開して抽選
+    // 各作品のキャラクター数に比例した出現比率になるよう、全対象アイテムをフラットに展開して抽選
     const weightedPool = [];
     for (let s = 0; s < poolSeries.length; s++) {
       const series = poolSeries[s];
       for (let c = 0; c < series.characters.length; c++) {
-        weightedPool.push({ series: series, rawHira: series.characters[c] });
+        const entry = series.characters[c];
+        const rawHira = typeof entry === 'string' ? entry : entry.text;
+        const emoji = typeof entry === 'string' ? '' : (entry.emoji || '');
+        weightedPool.push({ series: series, rawHira: rawHira, emoji: emoji });
       }
     }
 
     let chosenSeries = weightedPool[0].series;
     let rawHira = weightedPool[0].rawHira;
+    let chosenEmoji = weightedPool[0].emoji;
     let script = 'hiragana';
     let displayName = rawHira;
     let targetIndex = 0;
@@ -232,6 +287,7 @@
       const picked = weightedPool[Math.floor(Math.random() * weightedPool.length)];
       chosenSeries = picked.series;
       rawHira = picked.rawHira;
+      chosenEmoji = picked.emoji;
 
       if (scriptMode === 'hiragana') {
         script = 'hiragana';
@@ -256,6 +312,8 @@
       seriesId: chosenSeries.id,
       seriesLabel: chosenSeries.label,
       fromText: chosenSeries.fromText,
+      kind: chosenSeries.kind || 'character',
+      emoji: chosenEmoji,
       badgeColor: chosenSeries.badgeColor,
       script: script, // 'hiragana' | 'katakana'
       scriptLabel: script === 'hiragana' ? 'ひらがな' : 'カタカナ',

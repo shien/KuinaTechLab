@@ -94,8 +94,8 @@
       "titleJa": "もじなぞり れんしゅう",
       "titleEn": "MOJI NAZORI",
       "subtitleEn": "KIDS CHARACTER TRACING",
-      "pitchJa": "ポケモン・サンリオ・サンエックスユニバース・かいけつゾロリ・名探偵プリキュア！・サンサンキッズTVのキャラ名から1文字を、指やApple Pencilで大きく楽しくなぞる小学校低学年向け練習アプリ。",
-      "pitchEn": "Warm, untimed hiragana & katakana tracing practice for young learners using beloved characters, built for finger and Apple Pencil.",
+      "pitchJa": "ポケモン・サンリオ・サンエックスユニバース・かいけつゾロリ・名探偵プリキュア！・サンサンキッズTVのキャラ名や「きもちのことば」から1文字を、指やApple Pencilで大きく楽しくなぞる小学校低学年向け練習アプリ。",
+      "pitchEn": "Warm, untimed hiragana & katakana tracing practice for young learners using beloved characters and emotion words, built for finger and Apple Pencil.",
       "tags": ["learning", "kids"],
       "tagLabels": [
         { "id": "learning", "ja": "まなび", "en": "Learning" },
@@ -106,7 +106,7 @@
         "sourceDir": "games/moji-nazori"
       },
       "metrics": [
-        { "value": "6 SERIES", "labelJa": "収録作品", "labelEn": "Series" },
+        { "value": "6作品＋きもち", "labelJa": "収録リスト", "labelEn": "Categories" },
         { "value": "ひらがな・カナ", "labelJa": "ランダム出題", "labelEn": "Random Script" },
         { "value": "Apple Pencil", "labelJa": "筆圧・指対応", "labelEn": "Pen & Touch" }
       ],

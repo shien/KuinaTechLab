@@ -267,6 +267,13 @@ button {
   line-height: 1.15;
 }
 
+.feeling-emoji {
+  font-size: clamp(2rem, 5.2vw, 3rem);
+  line-height: 1.05;
+  margin-bottom: -2px;
+  filter: drop-shadow(0 4px 8px rgba(180, 96, 36, 0.14));
+}
+
 .name-char {
   display: inline-flex;
   align-items: center;
@@ -847,6 +854,10 @@ button {
   .pencil-badge {
     padding: 2px 8px;
     font-size: 0.7rem;
+  }
+
+  .feeling-emoji {
+    font-size: 1.7rem;
   }
 
   .name-char {
