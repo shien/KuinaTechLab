@@ -1,9 +1,25 @@
 (function (global) {
   'use strict';
 
+  /** @type {readonly string[]} */
+  const FEELING_SUBJECTS = ['パパ', 'ママ', 'せんせい', 'ともだち'];
+
   /**
-   * 6作品のキャラクターデータ
-   * nameHira はすべて純粋なひらがな（＋長音「ー」のみ）で統一。
+   * 現在の主語以外からランダムに主語を選ぶ
+   * @param {string} [exclude]
+   * @returns {string}
+   */
+  function pickRandomSubject(exclude) {
+    const candidates = exclude
+      ? FEELING_SUBJECTS.filter(function (s) { return s !== exclude; })
+      : FEELING_SUBJECTS;
+    const pool = candidates.length > 0 ? candidates : FEELING_SUBJECTS;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  /**
+   * 6作品＋きもちのことばデータ
+   * characters の各要素は純粋なひらがな（＋長音「ー」のみ）で統一。
    * カタカナ表示時は toKatakana() で全文字を確実にカタカナへ変換する。
    */
   const SERIES = [
@@ -170,33 +186,33 @@
       kind: 'feeling',
       badgeColor: '#f59e0b',
       characters: [
-        { text: 'うれしい', emoji: '😄' },
-        { text: 'たのしい', emoji: '😆' },
-        { text: 'かなしい', emoji: '😢' },
-        { text: 'さびしい', emoji: '🥺' },
-        { text: 'くやしい', emoji: '😣' },
-        { text: 'はずかしい', emoji: '😳' },
-        { text: 'こわい', emoji: '😨' },
-        { text: 'おこった', emoji: '😠' },
-        { text: 'びっくり', emoji: '😲' },
-        { text: 'どきどき', emoji: '💓' },
-        { text: 'わくわく', emoji: '✨' },
-        { text: 'ほっとした', emoji: '😌' },
-        { text: 'ねむい', emoji: '😴' },
-        { text: 'つかれた', emoji: '😮‍💨' },
-        { text: 'おいしい', emoji: '😋' },
-        { text: 'だいすき', emoji: '🥰' },
-        { text: 'ありがとう', emoji: '🙏' },
-        { text: 'ごめんね', emoji: '🙇' },
-        { text: 'やさしい', emoji: '😊' },
-        { text: 'むずかしい', emoji: '' },
-        { text: 'かんたん', emoji: '' },
-        { text: 'もやもや', emoji: '' },
-        { text: 'いらいら', emoji: '' },
-        { text: 'がんばった', emoji: '' },
-        { text: 'おもしろい', emoji: '' },
-        { text: 'ふしぎ', emoji: '' },
-        { text: 'すっきり', emoji: '' }
+        { text: 'うれしい', emoji: '😄', example: '{s} と いっしょに いて うれしい！' },
+        { text: 'たのしい', emoji: '😆', example: '{s} と あそぶ のは たのしいな！' },
+        { text: 'かなしい', emoji: '😢', example: '{s}、きょうは ちょっと かなしいよ。' },
+        { text: 'さびしい', emoji: '🥺', example: '{s} が いないと さびしいな。' },
+        { text: 'くやしい', emoji: '😣', example: '{s}、うまく できなくて くやしいよ！' },
+        { text: 'はずかしい', emoji: '😳', example: '{s} に みられて ちょっと はずかしいな。' },
+        { text: 'こわい', emoji: '😨', example: '{s}、くらい ところは こわいよ。' },
+        { text: 'おこった', emoji: '😠', example: '{s}、いやな ことが あって おこったよ！' },
+        { text: 'びっくり', emoji: '😲', example: '{s} の はなし を きいて びっくり した！' },
+        { text: 'どきどき', emoji: '💓', example: '{s} の まえで どきどき するよ。' },
+        { text: 'わくわく', emoji: '✨', example: '{s} と おでかけ できて わくわく する！' },
+        { text: 'ほっとした', emoji: '😌', example: '{s} が そばに いて ほっとしたよ。' },
+        { text: 'ねむい', emoji: '😴', example: '{s}、きょうは もう ねむいよ。' },
+        { text: 'つかれた', emoji: '😮‍💨', example: '{s}、たくさん うごいて つかれたよ。' },
+        { text: 'おいしい', emoji: '😋', example: '{s} と たべる ごはんは おいしいね！' },
+        { text: 'だいすき', emoji: '🥰', example: '{s} の こと が だいすき だよ！' },
+        { text: 'ありがとう', emoji: '🙏', example: '{s}、いつも ありがとう！' },
+        { text: 'ごめんね', emoji: '🙇', example: '{s}、さっきは ごめんね。' },
+        { text: 'やさしい', emoji: '😊', example: '{s} は いつも やさしいね。' },
+        { text: 'むずかしい', emoji: '', example: '{s}、この もんだい は むずかしいよ。' },
+        { text: 'かんたん', emoji: '', example: '{s}、これなら かんたん に できるよ！' },
+        { text: 'もやもや', emoji: '', example: '{s}、なんだか きもちが もやもや するよ。' },
+        { text: 'いらいら', emoji: '', example: '{s}、うまく いかなくて いらいら するよ。' },
+        { text: 'がんばった', emoji: '', example: '{s}、きょうも たくさん がんばったよ！' },
+        { text: 'おもしろい', emoji: '', example: '{s} が おしえてくれた のは おもしろいね！' },
+        { text: 'ふしぎ', emoji: '', example: '{s}、これって なんだか ふしぎ だね！' },
+        { text: 'すっきり', emoji: '', example: '{s} に はなしたら きもちが すっきり した！' }
       ]
     }
   ];
@@ -272,13 +288,20 @@
         const entry = series.characters[c];
         const rawHira = typeof entry === 'string' ? entry : entry.text;
         const emoji = typeof entry === 'string' ? '' : (entry.emoji || '');
-        weightedPool.push({ series: series, rawHira: rawHira, emoji: emoji });
+        const exampleTemplate = typeof entry === 'string' ? '' : (entry.example || '');
+        weightedPool.push({
+          series: series,
+          rawHira: rawHira,
+          emoji: emoji,
+          exampleTemplate: exampleTemplate
+        });
       }
     }
 
     let chosenSeries = weightedPool[0].series;
     let rawHira = weightedPool[0].rawHira;
     let chosenEmoji = weightedPool[0].emoji;
+    let chosenExample = weightedPool[0].exampleTemplate;
     let script = 'hiragana';
     let displayName = rawHira;
     let targetIndex = 0;
@@ -288,6 +311,7 @@
       chosenSeries = picked.series;
       rawHira = picked.rawHira;
       chosenEmoji = picked.emoji;
+      chosenExample = picked.exampleTemplate;
 
       if (scriptMode === 'hiragana') {
         script = 'hiragana';
@@ -308,12 +332,15 @@
     }
 
     const chars = Array.from(displayName);
+    const subject = chosenExample ? pickRandomSubject() : '';
     return {
       seriesId: chosenSeries.id,
       seriesLabel: chosenSeries.label,
       fromText: chosenSeries.fromText,
       kind: chosenSeries.kind || 'character',
       emoji: chosenEmoji,
+      exampleTemplate: chosenExample,
+      subject: subject,
       badgeColor: chosenSeries.badgeColor,
       script: script, // 'hiragana' | 'katakana'
       scriptLabel: script === 'hiragana' ? 'ひらがな' : 'カタカナ',
@@ -327,6 +354,8 @@
 
   global.MojiNazori = global.MojiNazori || {};
   global.MojiNazori.SERIES = SERIES;
+  global.MojiNazori.FEELING_SUBJECTS = FEELING_SUBJECTS;
+  global.MojiNazori.pickRandomSubject = pickRandomSubject;
   global.MojiNazori.toHiragana = toHiragana;
   global.MojiNazori.toKatakana = toKatakana;
   global.MojiNazori.pickQuestion = pickQuestion;

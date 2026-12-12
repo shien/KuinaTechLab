@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const { SERIES, pickQuestion, getStrokeOrder, WarmSound } = global.MojiNazori;
+  const { SERIES, pickQuestion, pickRandomSubject, getStrokeOrder, WarmSound } = global.MojiNazori;
   const sound = new WarmSound();
 
   const STORAGE_DONE_KEY = 'moji_nazori_done_v1';
@@ -30,6 +30,9 @@
     pencilOnlyBadge: document.getElementById('pencilOnlyBadge'),
     feelingEmoji: document.getElementById('feelingEmoji'),
     charNameRow: document.getElementById('charNameRow'),
+    feelingExampleBox: document.getElementById('feelingExampleBox'),
+    feelingExampleText: document.getElementById('feelingExampleText'),
+    btnShuffleSubject: document.getElementById('btnShuffleSubject'),
     targetCharInline: document.getElementById('targetCharInline'),
     nextStrokeHint: document.getElementById('nextStrokeHint'),
     charImageSearchLink: document.getElementById('charImageSearchLink'),
@@ -175,13 +178,54 @@
     }, durationMs || 2200);
   }
 
+  /**
+   * 現在のきもちのことば例文を主語ハイライト付きで描画する
+   */
+  function renderFeelingExample() {
+    if (!dom.feelingExampleBox || !dom.feelingExampleText) return;
+    const q = state.question;
+    if (!q || !q.exampleTemplate || !q.subject) {
+      dom.feelingExampleBox.classList.add('hidden');
+      dom.feelingExampleText.textContent = '';
+      return;
+    }
+
+    dom.feelingExampleText.innerHTML = '';
+    const parts = q.exampleTemplate.split('{s}');
+    parts.forEach(function (part, idx) {
+      if (part) {
+        dom.feelingExampleText.appendChild(document.createTextNode(part));
+      }
+      if (idx < parts.length - 1) {
+        const chip = document.createElement('span');
+        chip.className = 'example-subject-chip';
+        chip.textContent = q.subject;
+        dom.feelingExampleText.appendChild(chip);
+      }
+    });
+    dom.feelingExampleBox.classList.remove('hidden');
+  }
+
+  /**
+   * 例文の主語（パパ・ママ・せんせい・ともだち）を別の主語へランダム切替する
+   */
+  function shuffleFeelingSubject() {
+    const q = state.question;
+    if (!q || !q.exampleTemplate || typeof pickRandomSubject !== 'function') return;
+    q.subject = pickRandomSubject(q.subject);
+    renderFeelingExample();
+    sound.playPop();
+  }
+
   function speakCurrentName() {
     if (!state.question || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      const utt = new SpeechSynthesisUtterance(
-        state.question.displayName + ' の、' + state.question.targetChar
-      );
+      let phrase = state.question.displayName + ' の、' + state.question.targetChar;
+      if (state.question.exampleTemplate && state.question.subject) {
+        phrase += '。' + state.question.exampleTemplate.replace(/\{s\}/g, state.question.subject);
+      }
+      const utt = new SpeechSynthesisUtterance(phrase);
       utt.lang = 'ja-JP';
       utt.rate = 0.88;
       utt.pitch = 1.1;
@@ -519,6 +563,7 @@
     });
 
     dom.targetCharInline.textContent = q.targetChar;
+    renderFeelingExample();
 
     if (dom.charImageSearchLink) {
       if (q.kind === 'feeling') {
@@ -764,6 +809,10 @@
     dom.btnSpeak.addEventListener('click', function () {
       speakCurrentName();
     });
+
+    if (dom.btnShuffleSubject) {
+      dom.btnShuffleSubject.addEventListener('click', shuffleFeelingSubject);
+    }
 
     if (dom.charImageSearchLink) {
       dom.charImageSearchLink.addEventListener('click', function (e) {
