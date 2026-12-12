@@ -325,6 +325,8 @@
     } catch (_) {}
   }
 
+  const TRACE_PRIMARY_FONT = '600 64px "Klee One"';
+
   function getTraceFont(pxSize) {
     return (
       '600 ' +
@@ -339,6 +341,60 @@
    */
   function getTraceFontScale() {
     return state.question && state.question.kind === 'english' ? 0.72 : 0.78;
+  }
+
+  /**
+   * すでになぞった線をもとにガイド点カバレッジを再計算する
+   */
+  function reapplyStrokeCoverage() {
+    if (!state.strokes.length || !state.guidePoints.length) return;
+    for (let s = 0; s < state.strokes.length; s++) {
+      const pts = state.strokes[s].points;
+      for (let i = 0; i < pts.length; i++) {
+        markCoverageAt(pts[i].nx, pts[i].ny);
+      }
+    }
+  }
+
+  /**
+   * Google Fonts の unicode-range 分割サブセットを該当文字ぶん確実に読み込み、
+   * 読み込み完了時にキャンバスと判定サンプルを最新フォントで再描画する
+   * @param {string} char
+   * @param {string} questionKey
+   */
+  function ensureTraceFontLoaded(char, questionKey) {
+    if (!char || !document.fonts || typeof document.fonts.load !== 'function') return;
+    if (typeof document.fonts.check === 'function' && document.fonts.check(TRACE_PRIMARY_FONT, char)) {
+      return;
+    }
+    document.fonts
+      .load(TRACE_PRIMARY_FONT, char)
+      .then(function () {
+        if (!state.question || state.question.key !== questionKey) return;
+        buildGuideSamples(char);
+        reapplyStrokeCoverage();
+        renderGuideCanvas();
+      })
+      .catch(function () {});
+  }
+
+  /**
+   * 小学1年生の漢字80字ぶんのフォントサブセットをバックグラウンドで先読みする
+   */
+  function preloadKanjiTraceFont() {
+    if (!document.fonts || typeof document.fonts.load !== 'function') return;
+    const kanjiSeries = SERIES.find(function (s) {
+      return s.id === 'kanji1';
+    });
+    if (!kanjiSeries) return;
+    const allKanji = kanjiSeries.characters
+      .map(function (entry) {
+        return typeof entry === 'string' ? entry : entry.text;
+      })
+      .join('');
+    if (allKanji) {
+      document.fonts.load(TRACE_PRIMARY_FONT, allKanji).catch(function () {});
+    }
   }
 
   function buildGuideSamples(char) {
@@ -686,6 +742,7 @@
 
     buildGuideSamples(q.targetChar);
     clearDrawing(false);
+    ensureTraceFontLoaded(q.targetChar, q.key);
 
     if (playSound) sound.playNext();
   }
@@ -808,7 +865,9 @@
     state.currentStroke = null;
     // Highlight the next stroke number after finishing this stroke
     updateStrokeHintText();
-    renderGuideCanvas();
+    if (state.showStrokeOrder && state.strokeOrder.length > 0) {
+      renderGuideCanvas();
+    }
   }
 
   // Settings Modal Wiring
@@ -1055,13 +1114,25 @@
     resizeCanvases();
     loadNewQuestion(false);
 
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () {
-        if (state.question) {
+    if (document.fonts) {
+      if (document.fonts.ready) {
+        document.fonts.ready.then(function () {
+          if (state.question) {
+            buildGuideSamples(state.question.targetChar);
+            reapplyStrokeCoverage();
+            renderGuideCanvas();
+          }
+          preloadKanjiTraceFont();
+        });
+      }
+      if (typeof document.fonts.addEventListener === 'function') {
+        document.fonts.addEventListener('loadingdone', function () {
+          if (!state.question) return;
           buildGuideSamples(state.question.targetChar);
+          reapplyStrokeCoverage();
           renderGuideCanvas();
-        }
-      });
+        });
+      }
     }
   }
 
