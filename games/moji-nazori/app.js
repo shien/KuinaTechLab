@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const { SERIES, pickQuestion, getStrokeOrder, WarmSound } = global.MojiNazori;
+  const { SERIES, pickQuestion, pickRandomSubject, getStrokeOrder, WarmSound } = global.MojiNazori;
   const sound = new WarmSound();
 
   const STORAGE_DONE_KEY = 'moji_nazori_done_v1';
@@ -30,6 +30,10 @@
     pencilOnlyBadge: document.getElementById('pencilOnlyBadge'),
     feelingEmoji: document.getElementById('feelingEmoji'),
     charNameRow: document.getElementById('charNameRow'),
+    feelingExampleBox: document.getElementById('feelingExampleBox'),
+    exampleMetaPill: document.getElementById('exampleMetaPill'),
+    feelingExampleText: document.getElementById('feelingExampleText'),
+    btnShuffleSubject: document.getElementById('btnShuffleSubject'),
     targetCharInline: document.getElementById('targetCharInline'),
     nextStrokeHint: document.getElementById('nextStrokeHint'),
     charImageSearchLink: document.getElementById('charImageSearchLink'),
@@ -101,7 +105,13 @@
       const rawPrefs = localStorage.getItem(STORAGE_PREFS_KEY);
       if (rawPrefs) {
         const p = JSON.parse(rawPrefs);
-        if (p.scriptMode === 'random' || p.scriptMode === 'hiragana' || p.scriptMode === 'katakana') {
+        if (
+          p.scriptMode === 'random' ||
+          p.scriptMode === 'hiragana' ||
+          p.scriptMode === 'katakana' ||
+          p.scriptMode === 'kanji' ||
+          p.scriptMode === 'english'
+        ) {
           state.scriptMode = p.scriptMode;
         }
         if (typeof p.seriesFilter === 'string') {
@@ -175,13 +185,139 @@
     }, durationMs || 2200);
   }
 
+  /**
+   * きもち・かんじ・えいご用の例文／よみかた／いみボックスを描画する
+   */
+  function renderFeelingExample() {
+    if (!dom.feelingExampleBox || !dom.feelingExampleText) return;
+    const q = state.question;
+    if (!q) {
+      dom.feelingExampleBox.classList.add('hidden');
+      dom.feelingExampleText.textContent = '';
+      if (dom.exampleMetaPill) dom.exampleMetaPill.classList.add('hidden');
+      if (dom.btnShuffleSubject) dom.btnShuffleSubject.classList.add('hidden');
+      return;
+    }
+
+    dom.feelingExampleText.innerHTML = '';
+
+    // 1. きもちのことば（主語切替つき例文）
+    if (q.kind === 'feeling' && q.exampleTemplate && q.subject) {
+      if (dom.exampleMetaPill) dom.exampleMetaPill.classList.add('hidden');
+      const parts = q.exampleTemplate.split('{s}');
+      parts.forEach(function (part, idx) {
+        if (part) {
+          dom.feelingExampleText.appendChild(document.createTextNode(part));
+        }
+        if (idx < parts.length - 1) {
+          const chip = document.createElement('span');
+          chip.className = 'example-subject-chip';
+          chip.textContent = q.subject;
+          dom.feelingExampleText.appendChild(chip);
+        }
+      });
+      if (dom.btnShuffleSubject) dom.btnShuffleSubject.classList.remove('hidden');
+      dom.feelingExampleBox.classList.remove('hidden');
+      return;
+    }
+
+    // 2. 小学1年生の漢字（よみかた＋漢字ハイライト例文）
+    if (q.kind === 'kanji') {
+      if (dom.exampleMetaPill) {
+        if (q.reading) {
+          dom.exampleMetaPill.textContent = 'よみ：' + q.reading;
+          dom.exampleMetaPill.classList.remove('hidden');
+        } else {
+          dom.exampleMetaPill.classList.add('hidden');
+        }
+      }
+      if (q.exampleTemplate) {
+        const parts = q.exampleTemplate.split(q.targetChar);
+        parts.forEach(function (part, idx) {
+          if (part) {
+            dom.feelingExampleText.appendChild(document.createTextNode(part));
+          }
+          if (idx < parts.length - 1) {
+            const chip = document.createElement('span');
+            chip.className = 'example-kanji-chip';
+            chip.textContent = q.targetChar;
+            dom.feelingExampleText.appendChild(chip);
+          }
+        });
+      }
+      if (dom.btnShuffleSubject) dom.btnShuffleSubject.classList.add('hidden');
+      dom.feelingExampleBox.classList.remove('hidden');
+      return;
+    }
+
+    // 3. かんたん英単語（いみ＋カタカナよみ）
+    if (q.kind === 'english' && q.meaning) {
+      if (dom.exampleMetaPill) dom.exampleMetaPill.classList.add('hidden');
+      const meaningChip = document.createElement('span');
+      meaningChip.className = 'example-meaning-chip';
+      meaningChip.textContent = q.meaning;
+      dom.feelingExampleText.appendChild(meaningChip);
+      if (q.reading) {
+        dom.feelingExampleText.appendChild(
+          document.createTextNode('（' + q.reading + '）')
+        );
+      }
+      if (dom.btnShuffleSubject) dom.btnShuffleSubject.classList.add('hidden');
+      dom.feelingExampleBox.classList.remove('hidden');
+      return;
+    }
+
+    dom.feelingExampleBox.classList.add('hidden');
+    if (dom.exampleMetaPill) dom.exampleMetaPill.classList.add('hidden');
+    if (dom.btnShuffleSubject) dom.btnShuffleSubject.classList.add('hidden');
+  }
+
+  /**
+   * 例文の主語（パパ・ママ・せんせい・ともだち）を別の主語へランダム切替する
+   */
+  function shuffleFeelingSubject() {
+    const q = state.question;
+    if (!q || q.kind !== 'feeling' || !q.exampleTemplate || typeof pickRandomSubject !== 'function') return;
+    q.subject = pickRandomSubject(q.subject);
+    renderFeelingExample();
+    sound.playPop();
+  }
+
+  /**
+   * 現在のお題（ことば・例文・英単語）を音声で読み上げる
+   */
   function speakCurrentName() {
     if (!state.question || !('speechSynthesis' in window)) return;
+    const q = state.question;
     try {
       window.speechSynthesis.cancel();
-      const utt = new SpeechSynthesisUtterance(
-        state.question.displayName + ' の、' + state.question.targetChar
-      );
+
+      if (q.kind === 'english') {
+        const uttEn = new SpeechSynthesisUtterance(q.displayName.toLowerCase());
+        uttEn.lang = 'en-US';
+        uttEn.rate = 0.82;
+        uttEn.pitch = 1.05;
+        window.speechSynthesis.speak(uttEn);
+
+        if (q.meaning) {
+          const uttJa = new SpeechSynthesisUtterance(q.meaning);
+          uttJa.lang = 'ja-JP';
+          uttJa.rate = 0.9;
+          uttJa.pitch = 1.1;
+          window.speechSynthesis.speak(uttJa);
+        }
+        return;
+      }
+
+      let phrase = q.displayName + ' の、' + q.targetChar;
+      if (q.kind === 'kanji') {
+        const primaryReading = q.reading ? q.reading.split('・')[0] : q.displayName;
+        phrase = primaryReading + (q.exampleTemplate ? '。' + q.exampleTemplate : '');
+      } else if (q.exampleTemplate && q.subject) {
+        phrase += '。' + q.exampleTemplate.replace(/\{s\}/g, q.subject);
+      }
+
+      const utt = new SpeechSynthesisUtterance(phrase);
       utt.lang = 'ja-JP';
       utt.rate = 0.88;
       utt.pitch = 1.1;
@@ -197,12 +333,20 @@
     );
   }
 
+  /**
+   * 現在の文字種に応じたお手本フォントサイズ倍率を返す
+   * @returns {number}
+   */
+  function getTraceFontScale() {
+    return state.question && state.question.kind === 'english' ? 0.72 : 0.78;
+  }
+
   function buildGuideSamples(char) {
     sampleCtx.clearRect(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
     sampleCtx.fillStyle = '#000000';
     sampleCtx.textAlign = 'center';
     sampleCtx.textBaseline = 'middle';
-    sampleCtx.font = getTraceFont(SAMPLE_SIZE * 0.78);
+    sampleCtx.font = getTraceFont(SAMPLE_SIZE * getTraceFontScale());
     sampleCtx.fillText(char, SAMPLE_SIZE * 0.5, SAMPLE_SIZE * 0.52);
 
     const img = sampleCtx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data;
@@ -351,12 +495,12 @@
     guideCtx.stroke();
     guideCtx.restore();
 
-    // Very large traceable model character (~78% of the square)
+    // Very large traceable model character (~72-78% of the square)
     if (state.question) {
       guideCtx.save();
       guideCtx.textAlign = 'center';
       guideCtx.textBaseline = 'middle';
-      guideCtx.font = getTraceFont(size * 0.78);
+      guideCtx.font = getTraceFont(size * getTraceFontScale());
       guideCtx.fillStyle = 'rgba(130, 88, 56, ' + state.guideAlpha + ')';
       guideCtx.fillText(state.question.targetChar, size * 0.5, size * 0.52);
 
@@ -487,9 +631,12 @@
     dom.seriesFromBadge.textContent = q.fromText;
     dom.scriptBadge.textContent = q.scriptLabel;
     dom.scriptBadge.classList.toggle('is-katakana', q.script === 'katakana');
+    dom.scriptBadge.classList.toggle('is-kanji', q.script === 'kanji');
+    dom.scriptBadge.classList.toggle('is-english', q.script === 'english');
     if (dom.strokeCountBadge) {
-      if (state.strokeOrder.length > 0) {
-        dom.strokeCountBadge.textContent = state.strokeOrder.length + 'かく';
+      const displayStrokeCount = state.strokeOrder.length || q.strokeCount || 0;
+      if (displayStrokeCount > 0) {
+        dom.strokeCountBadge.textContent = displayStrokeCount + 'かく';
         dom.strokeCountBadge.classList.remove('hidden');
       } else {
         dom.strokeCountBadge.classList.add('hidden');
@@ -519,9 +666,10 @@
     });
 
     dom.targetCharInline.textContent = q.targetChar;
+    renderFeelingExample();
 
     if (dom.charImageSearchLink) {
-      if (q.kind === 'feeling') {
+      if (q.kind !== 'character') {
         dom.charImageSearchLink.classList.add('hidden');
       } else {
         const query = q.displayName + ' ' + q.seriesLabel + ' キャラクター';
@@ -765,6 +913,10 @@
       speakCurrentName();
     });
 
+    if (dom.btnShuffleSubject) {
+      dom.btnShuffleSubject.addEventListener('click', shuffleFeelingSubject);
+    }
+
     if (dom.charImageSearchLink) {
       dom.charImageSearchLink.addEventListener('click', function (e) {
         const url = dom.charImageSearchLink.href;
@@ -805,7 +957,23 @@
 
     document.querySelectorAll('[data-script-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        state.scriptMode = btn.getAttribute('data-script-mode');
+        const nextMode = btn.getAttribute('data-script-mode');
+        state.scriptMode = nextMode;
+        // 選択中のカテゴリが新しい文字種と合わない場合は「ぜんぶ」へ戻す
+        if (state.seriesFilter !== 'all' && nextMode !== 'random') {
+          const currentSeries = SERIES.find(function (s) {
+            return s.id === state.seriesFilter;
+          });
+          const kind = (currentSeries && currentSeries.kind) || 'character';
+          const isKanaSeries = kind !== 'kanji' && kind !== 'english';
+          if (
+            (nextMode === 'kanji' && kind !== 'kanji') ||
+            (nextMode === 'english' && kind !== 'english') ||
+            ((nextMode === 'hiragana' || nextMode === 'katakana') && !isKanaSeries)
+          ) {
+            state.seriesFilter = 'all';
+          }
+        }
         savePrefs();
         syncSettingsUI();
         loadNewQuestion(true);
@@ -825,7 +993,23 @@
     dom.seriesChips.addEventListener('click', function (e) {
       const btn = e.target.closest('[data-series]');
       if (!btn) return;
-      state.seriesFilter = btn.getAttribute('data-series');
+      const nextSeriesId = btn.getAttribute('data-series');
+      state.seriesFilter = nextSeriesId;
+      // 選んだカテゴリと矛盾する文字種フィルターを自動解除する
+      if (nextSeriesId !== 'all' && state.scriptMode !== 'random') {
+        const chosen = SERIES.find(function (s) {
+          return s.id === nextSeriesId;
+        });
+        const kind = (chosen && chosen.kind) || 'character';
+        const isKanaSeries = kind !== 'kanji' && kind !== 'english';
+        if (
+          (kind === 'kanji' && state.scriptMode !== 'kanji') ||
+          (kind === 'english' && state.scriptMode !== 'english') ||
+          (isKanaSeries && (state.scriptMode === 'kanji' || state.scriptMode === 'english'))
+        ) {
+          state.scriptMode = 'random';
+        }
+      }
       savePrefs();
       syncSettingsUI();
       loadNewQuestion(true);
