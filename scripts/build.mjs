@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const t0 = Date.now();
@@ -71,6 +72,7 @@ function copyRecursive(src, dest) {
   let count = 0;
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    if (entry.name === '.git') continue;
     const srcPath = path.join(src, entry.name);
     const destPath = path.join(dest, entry.name);
     if (entry.isDirectory()) {
@@ -83,9 +85,28 @@ function copyRecursive(src, dest) {
   return count;
 }
 
+function syncGitBundle(sourceRoot, gitUrl) {
+  if (!gitUrl) return;
+  const gitDir = path.join(sourceRoot, '.git');
+  if (fs.existsSync(gitDir)) {
+    try {
+      execFileSync('git', ['-C', sourceRoot, 'pull', '--ff-only'], { stdio: 'inherit' });
+    } catch (err) {
+      console.warn(`[warn] git pull failed for ${sourceRoot}, using cached files: ${err.message}`);
+    }
+    return;
+  }
+  const isEmpty = !fs.existsSync(sourceRoot) || fs.readdirSync(sourceRoot).length === 0;
+  if (isEmpty) {
+    fs.mkdirSync(path.dirname(sourceRoot), { recursive: true });
+    execFileSync('git', ['clone', '--depth', '1', gitUrl, sourceRoot], { stdio: 'inherit' });
+  }
+}
+
 function syncBundle(entry, category) {
   if (!entry.bundle) return 0;
   const sourceRoot = path.resolve(siteDir, entry.bundle.sourceDir);
+  syncGitBundle(sourceRoot, entry.bundle.gitUrl);
   const targetDir = path.join(distDir, category, entry.slug);
   fs.mkdirSync(targetDir, { recursive: true });
   if (Array.isArray(entry.bundle.files) && entry.bundle.files.length > 0) {
