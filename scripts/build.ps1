@@ -99,10 +99,41 @@ Write-Utf8 (Join-Path $DistDir 'assets\portal.js') $jsBundle
 
 # 5. Copy playable game & life app bundles into dist/games/<slug>/ and dist/life/<slug>/
 $copiedGameFiles = 0
+function Sync-GitBundle([string]$SourcePath, [string]$GitUrl) {
+  if ([string]::IsNullOrWhiteSpace($GitUrl)) { return }
+  $gitDir = Join-Path $SourcePath '.git'
+  if (Test-Path $gitDir) {
+    if (-not $Quiet) {
+      try {
+        & git -C $SourcePath pull --ff-only | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+          Write-Warning "git pull failed for $SourcePath (exit $LASTEXITCODE); using cached files."
+        }
+      } catch {
+        Write-Warning "git pull failed for $SourcePath; using cached files."
+      }
+    }
+    return
+  }
+  $isEmpty = (-not (Test-Path $SourcePath)) -or (@(Get-ChildItem -Path $SourcePath -Force).Count -eq 0)
+  if ($isEmpty) {
+    $parent = Split-Path -Parent $SourcePath
+    if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    & git clone --depth 1 $GitUrl $SourcePath
+    if ($LASTEXITCODE -ne 0) {
+      throw "git clone failed for $GitUrl"
+    }
+  }
+}
+
 function Copy-Bundle($entry, [string]$CategoryDir) {
   if (-not ($entry.PSObject.Properties['bundle'] -and $entry.bundle)) { return 0 }
   $count = 0
-  $sourceRoot = (Resolve-Path (Join-Path $SiteDir $entry.bundle.sourceDir)).Path
+  $rawSourcePath = Join-Path $SiteDir $entry.bundle.sourceDir
+  if ($entry.bundle.PSObject.Properties['gitUrl'] -and $entry.bundle.gitUrl) {
+    Sync-GitBundle $rawSourcePath $entry.bundle.gitUrl
+  }
+  $sourceRoot = (Resolve-Path $rawSourcePath).Path
   $targetDir = Join-Path $DistDir ($CategoryDir + '\' + $entry.slug)
   New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
 
@@ -123,6 +154,7 @@ function Copy-Bundle($entry, [string]$CategoryDir) {
     $allFiles = Get-ChildItem -Path $sourceRoot -Recurse -File
     foreach ($f in $allFiles) {
       $rel = $f.FullName.Substring($sourceRoot.Length).TrimStart('\', '/')
+      if ($rel -match '(^|[\\/])\.git([\\/]|$)') { continue }
       $destFile = Join-Path $targetDir $rel
       $destParent = Split-Path -Parent $destFile
       if (-not (Test-Path $destParent)) { New-Item -ItemType Directory -Path $destParent -Force | Out-Null }

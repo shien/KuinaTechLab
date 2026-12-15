@@ -126,6 +126,51 @@
           "descEn": "No timer. Huge textbook-inspired letter guides with pressure support and an optional Apple Pencil-only palm guard."
         }
       ]
+    },
+    {
+      "slug": "typinggame",
+      "featured": false,
+      "status": "playable",
+      "statusLabelJa": "プレイ可能",
+      "statusLabelEn": "PLAYABLE",
+      "accent": "#6366f1",
+      "accentAlt": "#22d3ee",
+      "titleJa": "タイピングゲーム",
+      "titleEn": "TYPING GAME",
+      "subtitleEn": "CANVAS SPEED TYPING",
+      "pitchJa": "制限時間内に表示される単語や日本語ローマ字を正確・高速にタイプして、コンボとハイスコアを狙うCanvasタイピングゲーム。",
+      "pitchEn": "A crisp Canvas-based speed typing game. Type words and Japanese romaji accurately before time runs out to build combos and beat your best score.",
+      "tags": ["action", "typing"],
+      "tagLabels": [
+        { "id": "action", "ja": "アクション", "en": "Action" },
+        { "id": "typing", "ja": "タイピング", "en": "Typing" }
+      ],
+      "playUrl": "games/typinggame/index.html",
+      "bundle": {
+        "sourceDir": "games/typinggame",
+        "gitUrl": "https://github.com/shien/typinggame.git"
+      },
+      "metrics": [
+        { "value": "60s", "labelJa": "制限時間", "labelEn": "Timer" },
+        { "value": "4 PACKS", "labelJa": "出題コース", "labelEn": "Word Packs" },
+        { "value": "KPM / 正確率", "labelJa": "スコア記録", "labelEn": "Live Stats" }
+      ],
+      "mechanics": [
+        {
+          "icon": "⌨️",
+          "titleJa": "リアルタイム色分け＆柔軟なローマ字入力",
+          "titleEn": "Live Highlight & Flexible Romaji",
+          "descJa": "入力済みの文字・次の文字・残りをCanvas上で見やすく色分け表示。し(SHI/SI)・ち(CHI/TI)・つ(TSU/TU)などの別表記にも対応。",
+          "descEn": "Color-coded typed, active, and remaining characters on Canvas, with flexible Japanese romaji variants like SHI/SI and CHI/TI."
+        },
+        {
+          "icon": "🔥",
+          "titleJa": "コンボ倍率スコア＆ローカルベスト保存",
+          "titleEn": "Combo Multiplier & Best Score",
+          "descJa": "ミスなしで連続入力するとコンボが伸びて獲得スコアがアップ。KPM・正確率・最大コンボをリザルトで振り返れます。",
+          "descEn": "Build combos without misses to boost your score multiplier. Review KPM, accuracy, and max combo on the result screen."
+        }
+      ]
     }
   ],
   "life": [

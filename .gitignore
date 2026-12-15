@@ -1,6 +1,9 @@
 # Generated static build output
 dist/
 
+# External game bundles pulled at build time
+games/typinggame/
+
 # OS / Editor artifacts
 .DS_Store
 Thumbs.db
