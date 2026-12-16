@@ -126,6 +126,40 @@ function computeLevelAndCount() {
   return { level: 1, count: 3 };
 }
 
+const COMBO_TIERS = [
+  { grad: 'linear-gradient(135deg, #bae6fd 0%, #38bdf8 50%, #0284c7 100%)', solid: '#38bdf8', glow: 'rgba(56, 189, 248, 0.9)' },   // 0-4: Cool sky blue
+  { grad: 'linear-gradient(135deg, #a5f3fc 0%, #22d3ee 50%, #0891b2 100%)', solid: '#22d3ee', glow: 'rgba(34, 211, 238, 0.9)' },   // 5-9: Cyan
+  { grad: 'linear-gradient(135deg, #99f6e4 0%, #2dd4bf 50%, #0d9488 100%)', solid: '#2dd4bf', glow: 'rgba(45, 212, 191, 0.9)' },   // 10-14: Teal
+  { grad: 'linear-gradient(135deg, #a7f3d0 0%, #34d399 50%, #10b981 100%)', solid: '#34d399', glow: 'rgba(52, 211, 153, 0.9)' },   // 15-19: Emerald
+  { grad: 'linear-gradient(135deg, #d9f99d 0%, #a3e635 50%, #65a30d 100%)', solid: '#a3e635', glow: 'rgba(163, 230, 53, 0.9)' },   // 20-24: Lime
+  { grad: 'linear-gradient(135deg, #fef08a 0%, #fde047 50%, #eab308 100%)', solid: '#fde047', glow: 'rgba(253, 224, 71, 0.9)' },   // 25-29: Yellow
+  { grad: 'linear-gradient(135deg, #fde68a 0%, #fbbf24 50%, #d97706 100%)', solid: '#fbbf24', glow: 'rgba(251, 191, 36, 0.9)' },   // 30-34: Amber
+  { grad: 'linear-gradient(135deg, #fed7aa 0%, #fb923c 50%, #ea580c 100%)', solid: '#fb923c', glow: 'rgba(251, 146, 60, 0.9)' },   // 35-39: Orange
+  { grad: 'linear-gradient(135deg, #fecaca 0%, #f97316 45%, #ef4444 100%)', solid: '#f97316', glow: 'rgba(249, 115, 22, 0.92)' },  // 40-44: Coral-Red
+  { grad: 'linear-gradient(135deg, #fecdd3 0%, #fb7185 45%, #e11d48 100%)', solid: '#fb7185', glow: 'rgba(244, 63, 94, 0.95)' },   // 45-49: Crimson-Rose
+];
+
+function getComboStyle(combo) {
+  if (combo >= 100) {
+    return {
+      grad: 'linear-gradient(90deg, #f43f5e, #fb923c, #fde047, #34d399, #22d3ee, #818cf8, #ec4899, #f43f5e)',
+      solid: '#fde047',
+      glow: 'rgba(253, 224, 71, 0.95)',
+      isRainbow: true,
+    };
+  }
+  if (combo >= 50) {
+    return {
+      grad: 'linear-gradient(135deg, #fffbeb 0%, #fde047 35%, #f59e0b 70%, #b45309 100%)',
+      solid: '#fde047',
+      glow: 'rgba(253, 224, 71, 0.98)',
+      isRainbow: false,
+    };
+  }
+  const tierIdx = Math.min(COMBO_TIERS.length - 1, Math.floor(Math.max(0, combo) / 5));
+  return { ...COMBO_TIERS[tierIdx], isRainbow: false };
+}
+
 function renderHud() {
   livesDisplayEl.textContent =
     '❤️'.repeat(Math.max(0, state.lives)) +
@@ -133,6 +167,9 @@ function renderHud() {
   levelBadgeEl.textContent = `Lv.${state.currentLevel} · 🎯 ${state.targetCount}的`;
   scoreDisplayEl.textContent = `✅ ${state.cleared}問`;
   comboDisplayEl.textContent = state.combo >= 2 ? `🔥 ${state.combo} combo !` : `🔥 ${state.combo}`;
+  const style = getComboStyle(state.combo);
+  comboDisplayEl.classList.toggle('rainbow', style.isRainbow);
+  comboDisplayEl.style.color = state.combo >= 2 && !style.isRainbow ? style.solid : '';
 }
 
 function renderTimer() {
@@ -220,7 +257,11 @@ function nextQuestion() {
 }
 
 function triggerComboSplash(combo) {
+  const style = getComboStyle(combo);
   comboSplashEl.textContent = `${combo} combo !`;
+  comboSplashEl.style.setProperty('--combo-grad', style.grad);
+  comboSplashEl.style.setProperty('--combo-glow', style.glow);
+  comboSplashEl.classList.toggle('rainbow', style.isRainbow);
   comboSplashEl.classList.remove('hidden');
   comboSplashEl.style.animation = 'none';
   void comboSplashEl.offsetWidth;
@@ -263,11 +304,14 @@ function handleTargetChoice(chosenValue, btnEl) {
 
     if (btnEl) btnEl.classList.add('hit');
     if (state.combo >= 2) {
-      feedbackLineEl.className = 'feedback-line combo';
+      const style = getComboStyle(state.combo);
+      feedbackLineEl.className = style.isRainbow ? 'feedback-line combo rainbow' : 'feedback-line combo';
+      feedbackLineEl.style.color = style.isRainbow ? '' : style.solid;
       feedbackLineEl.textContent = `🔥 ${state.combo} combo ! (${reactionMs}ms)`;
       triggerComboSplash(state.combo);
     } else {
       feedbackLineEl.className = 'feedback-line';
+      feedbackLineEl.style.color = '';
       feedbackLineEl.textContent = `🎯 ナイス！ (${reactionMs}ms)`;
     }
     renderHud();
