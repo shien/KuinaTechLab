@@ -121,8 +121,8 @@ function syncControlsVisibility() {
 function computeLevelAndCount() {
   if (state.levelMode === '3') return { level: 1, count: 3 };
   if (state.levelMode === '5') return { level: 2, count: 5 };
-  if (state.cleared >= 20) return { level: 3, count: 7 };
-  if (state.cleared >= 10) return { level: 2, count: 5 };
+  if (state.maxCombo >= 60) return { level: 3, count: 7 };
+  if (state.maxCombo >= 30) return { level: 2, count: 5 };
   return { level: 1, count: 3 };
 }
 
@@ -140,7 +140,7 @@ const COMBO_TIERS = [
 ];
 
 function getComboStyle(combo) {
-  if (combo >= 100) {
+  if (combo >= 60) {
     return {
       grad: 'linear-gradient(90deg, #f43f5e, #fb923c, #fde047, #34d399, #22d3ee, #818cf8, #ec4899, #f43f5e)',
       solid: '#fde047',
@@ -148,7 +148,7 @@ function getComboStyle(combo) {
       isRainbow: true,
     };
   }
-  if (combo >= 50) {
+  if (combo >= 30) {
     return {
       grad: 'linear-gradient(135deg, #fffbeb 0%, #fde047 35%, #f59e0b 70%, #b45309 100%)',
       solid: '#fde047',
@@ -156,7 +156,7 @@ function getComboStyle(combo) {
       isRainbow: false,
     };
   }
-  const tierIdx = Math.min(COMBO_TIERS.length - 1, Math.floor(Math.max(0, combo) / 5));
+  const tierIdx = Math.min(COMBO_TIERS.length - 1, Math.floor(Math.max(0, combo) / 3));
   return { ...COMBO_TIERS[tierIdx], isRainbow: false };
 }
 
