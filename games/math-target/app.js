@@ -2,11 +2,13 @@ import { generateQuestion, generateTargets } from './questions.js';
 import { sound } from './audio.js';
 
 const STORAGE_BEST_KEY = 'math_target_best_v1';
+const PREVIEW_LIMIT_MS = 1500;
 const QUESTION_LIMIT_MS = 1000;
 const MAX_LIVES = 3;
 
 const MODE = {
   TITLE: 'title',
+  PREVIEW: 'preview',
   PLAYING: 'playing',
   LOCKED: 'locked',
   PAUSED: 'paused',
@@ -63,7 +65,10 @@ const state = {
   currentQuestion: null,
   currentTargets: [],
   questionStartTime: 0,
+  previewRemainingMs: PREVIEW_LIMIT_MS,
+  lastCountdownNum: 0,
   remainingMs: QUESTION_LIMIT_MS,
+  pausedFromMode: null,
   lastFrameTime: 0,
 };
 
@@ -104,6 +109,7 @@ function updateMuteIcon() {
 
 function syncControlsVisibility() {
   const inRun =
+    state.mode === MODE.PREVIEW ||
     state.mode === MODE.PLAYING ||
     state.mode === MODE.LOCKED ||
     state.mode === MODE.PAUSED;
@@ -128,6 +134,13 @@ function renderHud() {
 }
 
 function renderTimer() {
+  if (state.mode === MODE.PREVIEW) {
+    const ratio = Math.max(0, Math.min(1, state.previewRemainingMs / PREVIEW_LIMIT_MS));
+    timerFillEl.style.width = `${ratio * 100}%`;
+    timerFillEl.classList.remove('warn', 'danger');
+    timerTextEl.textContent = `👀 選択肢をチェック！ (${(Math.max(0, state.previewRemainingMs) / 1000).toFixed(2)}s)`;
+    return;
+  }
   const ratio = Math.max(0, Math.min(1, state.remainingMs / QUESTION_LIMIT_MS));
   timerFillEl.style.width = `${ratio * 100}%`;
   timerFillEl.classList.toggle('warn', ratio <= 0.5 && ratio > 0.25);
@@ -135,12 +148,12 @@ function renderTimer() {
   timerTextEl.textContent = `⏱️ ${(Math.max(0, state.remainingMs) / 1000).toFixed(2)}s`;
 }
 
-function renderTargets() {
+function renderTargets(isPreview = false) {
   targetsArenaEl.innerHTML = '';
   state.currentTargets.forEach((value, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'target-btn';
+    btn.className = isPreview ? 'target-btn preview' : 'target-btn';
     btn.dataset.value = String(value);
     btn.textContent = String(value);
 
@@ -152,6 +165,26 @@ function renderTargets() {
     btn.addEventListener('click', () => handleTargetChoice(value, btn));
     targetsArenaEl.appendChild(btn);
   });
+}
+
+function renderPreviewCountdown() {
+  const num = Math.max(1, Math.min(3, Math.ceil(state.previewRemainingMs / 500)));
+  if (num !== state.lastCountdownNum) {
+    state.lastCountdownNum = num;
+    sound.playTick();
+  }
+  questionTextEl.className = 'question-text countdown';
+  questionTextEl.textContent = String(num);
+}
+
+function beginQuestionPhase() {
+  state.mode = MODE.PLAYING;
+  state.remainingMs = QUESTION_LIMIT_MS;
+  state.lastFrameTime = performance.now();
+  questionTextEl.className = 'question-text';
+  questionTextEl.textContent = state.currentQuestion.prompt;
+  targetsArenaEl.querySelectorAll('.target-btn').forEach((b) => b.classList.remove('preview'));
+  renderTimer();
 }
 
 function nextQuestion() {
@@ -172,14 +205,16 @@ function nextQuestion() {
     state.targetCount,
     state.currentQuestion.mode
   );
+  state.previewRemainingMs = PREVIEW_LIMIT_MS;
+  state.lastCountdownNum = 0;
   state.remainingMs = QUESTION_LIMIT_MS;
   state.lastFrameTime = performance.now();
-  state.mode = MODE.PLAYING;
+  state.mode = MODE.PREVIEW;
 
-  questionTextEl.textContent = state.currentQuestion.prompt;
   renderHud();
+  renderTargets(true);
+  renderPreviewCountdown();
   renderTimer();
-  renderTargets();
 }
 
 function handleTargetChoice(chosenValue, btnEl) {
@@ -260,7 +295,8 @@ function startGame() {
 }
 
 function pauseGame() {
-  if (state.mode !== MODE.PLAYING) return;
+  if (state.mode !== MODE.PLAYING && state.mode !== MODE.PREVIEW) return;
+  state.pausedFromMode = state.mode;
   state.mode = MODE.PAUSED;
   pauseOverlay.classList.remove('hidden');
   syncControlsVisibility();
@@ -268,7 +304,8 @@ function pauseGame() {
 
 function resumeGame() {
   if (state.mode !== MODE.PAUSED) return;
-  state.mode = MODE.PLAYING;
+  state.mode = state.pausedFromMode || MODE.PLAYING;
+  state.pausedFromMode = null;
   state.lastFrameTime = performance.now();
   pauseOverlay.classList.add('hidden');
   syncControlsVisibility();
@@ -307,7 +344,15 @@ function tick(now) {
   const dt = state.lastFrameTime ? now - state.lastFrameTime : 0;
   state.lastFrameTime = now;
 
-  if (state.mode === MODE.PLAYING) {
+  if (state.mode === MODE.PREVIEW) {
+    state.previewRemainingMs -= dt;
+    if (state.previewRemainingMs <= 0) {
+      beginQuestionPhase();
+    } else {
+      renderPreviewCountdown();
+      renderTimer();
+    }
+  } else if (state.mode === MODE.PLAYING) {
     state.remainingMs -= dt;
     if (state.remainingMs <= 0) {
       state.remainingMs = 0;
@@ -351,6 +396,14 @@ window.addEventListener('keydown', (e) => {
     } else if (e.key === 'Escape') {
       e.preventDefault();
       showTitle();
+    }
+    return;
+  }
+
+  if (state.mode === MODE.PREVIEW) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      pauseGame();
     }
     return;
   }

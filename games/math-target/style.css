@@ -240,6 +240,11 @@ body {
   text-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
 }
 
+.question-text.countdown {
+  color: #fbbf24;
+  font-size: clamp(3rem, 8vw, 4.8rem);
+}
+
 .feedback-line {
   min-height: 24px;
   font-size: 0.95rem;
@@ -289,6 +294,17 @@ body {
 .target-btn:hover {
   transform: scale(1.06);
   box-shadow: 0 14px 32px rgba(34, 211, 238, 0.35), 0 0 0 4px rgba(34, 211, 238, 0.6);
+}
+
+.target-btn.preview {
+  cursor: default;
+  opacity: 0.88;
+  filter: saturate(0.85);
+}
+
+.target-btn.preview:hover {
+  transform: none;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.16);
 }
 
 .target-btn:active {

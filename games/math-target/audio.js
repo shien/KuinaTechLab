@@ -46,6 +46,10 @@ class SoundEngine {
     this.tone(920 + boost, 0.08, 'sine', 0.07, 0.04);
   }
 
+  playTick() {
+    this.tone(480, 0.04, 'sine', 0.035, 0);
+  }
+
   playLevelUp() {
     [523, 659, 784, 1046].forEach((f, i) => {
       this.tone(f, 0.12, 'triangle', 0.08, i * 0.06);
