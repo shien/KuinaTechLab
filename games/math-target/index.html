@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1秒的あて計算 — Kuina Tech</title>
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../../index.html">← Kuina Tech</a>
+        <h1 class="game-title">
+          <span aria-hidden="true">🎯</span>
+          <span>1秒的あて計算</span>
+        </h1>
+      </div>
+      <div class="topbar-right">
+        <div id="gameControls" class="game-controls hidden">
+          <button id="btnPause" class="ctrl-btn" type="button">⏸️ PAUSE</button>
+          <button id="btnExit" class="ctrl-btn ctrl-exit" type="button">🚪 EXIT</button>
+        </div>
+        <div class="best-pill" title="自己ベスト">
+          <span>BEST</span>
+          <span id="bestScoreValue">0</span>
+        </div>
+        <button id="btnMute" class="icon-btn" type="button" aria-label="サウンド切り替え">🔊</button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="hud-panel">
+        <div class="timer-track">
+          <div id="timerFill" class="timer-fill"></div>
+        </div>
+        <div class="hud-row">
+          <div class="hud-group">
+            <span id="livesDisplay" class="lives-display" aria-label="残りライフ">❤️❤️❤️</span>
+            <span id="levelBadge" class="level-badge">Lv.1 · 🎯 3的</span>
+          </div>
+          <div class="hud-group">
+            <span id="scoreDisplay" class="hud-stat">✅ 0問</span>
+            <span id="comboDisplay" class="hud-stat">🔥 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="question-box">
+        <div id="timerText" class="timer-text">⏱️ 1.00s</div>
+        <div id="questionText" class="question-text">3 + 5</div>
+        <div id="feedbackLine" class="feedback-line" aria-live="polite"></div>
+      </div>
+
+      <div id="targetsArena" class="targets-arena" aria-label="答えの的"></div>
+
+      <!-- Start Overlay -->
+      <section id="startOverlay" class="overlay" aria-label="ゲーム設定">
+        <div class="card">
+          <div class="card-badge">1-SECOND MATH TARGET</div>
+          <h2>🎯 1秒的あて計算</h2>
+          <p class="card-desc">
+            1秒以内に正しい答えの的を撃ち抜こう！<br />
+            レベル順（<strong>3的 → 5的 → 7的</strong>）に的が増え、ライフ3で限界に挑戦します。
+          </p>
+
+          <div class="option-group">
+            <span class="option-label">計算の種類</span>
+            <div class="chip-row" id="modeSelector">
+              <button class="chip-btn active" type="button" data-mode="add">➕ たしざん (1〜9)</button>
+              <button class="chip-btn" type="button" data-mode="sub">➖ ひきざん (18未満)</button>
+              <button class="chip-btn" type="button" data-mode="mul">✖️ かけざん (九九)</button>
+              <button class="chip-btn" type="button" data-mode="div">➗ わりざん (九九)</button>
+              <button class="chip-btn wide" type="button" data-mode="mix">🎲 4種ミックス</button>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <span class="option-label">的のレベル</span>
+            <div class="chip-row" id="levelSelector">
+              <button class="chip-btn wide active" type="button" data-level="seq">📈 レベル順 (3 → 5 → 7的)</button>
+              <button class="chip-btn" type="button" data-level="3">🎯 3的固定</button>
+              <button class="chip-btn" type="button" data-level="5">🎯 5的固定</button>
+            </div>
+          </div>
+
+          <button id="btnStart" class="primary-btn" type="button">
+            🚀 スタート (Enter / Space)
+          </button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pauseOverlay" class="overlay hidden" aria-label="一時停止">
+        <div class="card" style="max-width: 380px;">
+          <div class="card-badge">PAUSED</div>
+          <h2>⏸️ 一時停止中</h2>
+          <p class="card-desc">タイマーを止めています。準備ができたら再開できます。</p>
+          <button id="btnResume" class="primary-btn" type="button">▶️ 再開 (Enter / Space)</button>
+          <button id="btnPauseExit" class="secondary-btn" type="button">🚪 やめる / EXIT (Esc)</button>
+        </div>
+      </section>
+
+      <!-- Result Overlay -->
+      <section id="resultOverlay" class="overlay hidden" aria-label="リザルト">
+        <div class="card">
+          <div class="card-badge">RESULT</div>
+          <h2 id="resultTitle">🎯 0問 クリア！</h2>
+          <span id="newBestPill" class="new-best-pill hidden">🎉 NEW BEST!</span>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div id="statCleared" class="stat-value">0</div>
+              <div class="stat-label">✅ 正解数</div>
+            </div>
+            <div class="stat-box">
+              <div id="statMaxCombo" class="stat-value">0</div>
+              <div class="stat-label">🔥 最大コンボ</div>
+            </div>
+            <div class="stat-box">
+              <div id="statAvgMs" class="stat-value">-</div>
+              <div class="stat-label">⚡ 平均反応時間</div>
+            </div>
+            <div class="stat-box">
+              <div id="statLevel" class="stat-value">Lv.1 (3的)</div>
+              <div class="stat-label">🎯 到達レベル</div>
+            </div>
+          </div>
+
+          <button id="btnRetry" class="primary-btn" type="button">🔄 もういちど (Enter / Space)</button>
+          <button id="btnBackToTitle" class="secondary-btn" type="button">📋 コースをかえる (Esc)</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+import { generateQuestion, generateTargets } from './questions.js';
+import { sound } from './audio.js';
+
+const STORAGE_BEST_KEY = 'math_target_best_v1';
+const QUESTION_LIMIT_MS = 1000;
+const MAX_LIVES = 3;
+
+const MODE = {
+  TITLE: 'title',
+  PLAYING: 'playing',
+  LOCKED: 'locked',
+  PAUSED: 'paused',
+  FINISH: 'finish',
+};
+
+const stageEl = document.getElementById('stage');
+const gameControlsEl = document.getElementById('gameControls');
+const btnPause = document.getElementById('btnPause');
+const btnExit = document.getElementById('btnExit');
+const bestScoreEl = document.getElementById('bestScoreValue');
+const btnMute = document.getElementById('btnMute');
+
+const timerFillEl = document.getElementById('timerFill');
+const timerTextEl = document.getElementById('timerText');
+const livesDisplayEl = document.getElementById('livesDisplay');
+const levelBadgeEl = document.getElementById('levelBadge');
+const scoreDisplayEl = document.getElementById('scoreDisplay');
+const comboDisplayEl = document.getElementById('comboDisplay');
+const questionTextEl = document.getElementById('questionText');
+const feedbackLineEl = document.getElementById('feedbackLine');
+const targetsArenaEl = document.getElementById('targetsArena');
+
+const startOverlay = document.getElementById('startOverlay');
+const pauseOverlay = document.getElementById('pauseOverlay');
+const resultOverlay = document.getElementById('resultOverlay');
+const btnStart = document.getElementById('btnStart');
+const btnResume = document.getElementById('btnResume');
+const btnPauseExit = document.getElementById('btnPauseExit');
+const btnRetry = document.getElementById('btnRetry');
+const btnBackToTitle = document.getElementById('btnBackToTitle');
+
+const modeButtons = Array.from(document.querySelectorAll('#modeSelector .chip-btn'));
+const levelButtons = Array.from(document.querySelectorAll('#levelSelector .chip-btn'));
+
+const resultTitleEl = document.getElementById('resultTitle');
+const newBestPillEl = document.getElementById('newBestPill');
+const statClearedEl = document.getElementById('statCleared');
+const statMaxComboEl = document.getElementById('statMaxCombo');
+const statAvgMsEl = document.getElementById('statAvgMs');
+const statLevelEl = document.getElementById('statLevel');
+
+const state = {
+  mode: MODE.TITLE,
+  mathMode: 'add',
+  levelMode: 'seq',
+  lives: MAX_LIVES,
+  cleared: 0,
+  combo: 0,
+  maxCombo: 0,
+  totalReactionMs: 0,
+  currentLevel: 1,
+  targetCount: 3,
+  currentQuestion: null,
+  currentTargets: [],
+  questionStartTime: 0,
+  remainingMs: QUESTION_LIMIT_MS,
+  lastFrameTime: 0,
+};
+
+function loadBestScores() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_BEST_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function getBestKey() {
+  return `${state.mathMode}:${state.levelMode}`;
+}
+
+function getBestScore() {
+  return Number(loadBestScores()[getBestKey()] || 0);
+}
+
+function saveBestScore(score) {
+  const scores = loadBestScores();
+  const key = getBestKey();
+  if (score > Number(scores[key] || 0)) {
+    scores[key] = score;
+    localStorage.setItem(STORAGE_BEST_KEY, JSON.stringify(scores));
+    return true;
+  }
+  return false;
+}
+
+function updateBestHeader() {
+  bestScoreEl.textContent = String(getBestScore());
+}
+
+function updateMuteIcon() {
+  btnMute.textContent = sound.muted ? '🔇' : '🔊';
+}
+
+function syncControlsVisibility() {
+  const inRun =
+    state.mode === MODE.PLAYING ||
+    state.mode === MODE.LOCKED ||
+    state.mode === MODE.PAUSED;
+  gameControlsEl.classList.toggle('hidden', !inRun);
+}
+
+function computeLevelAndCount() {
+  if (state.levelMode === '3') return { level: 1, count: 3 };
+  if (state.levelMode === '5') return { level: 2, count: 5 };
+  if (state.cleared >= 20) return { level: 3, count: 7 };
+  if (state.cleared >= 10) return { level: 2, count: 5 };
+  return { level: 1, count: 3 };
+}
+
+function renderHud() {
+  livesDisplayEl.textContent =
+    '❤️'.repeat(Math.max(0, state.lives)) +
+    '🤍'.repeat(Math.max(0, MAX_LIVES - state.lives));
+  levelBadgeEl.textContent = `Lv.${state.currentLevel} · 🎯 ${state.targetCount}的`;
+  scoreDisplayEl.textContent = `✅ ${state.cleared}問`;
+  comboDisplayEl.textContent = `🔥 ${state.combo}`;
+}
+
+function renderTimer() {
+  const ratio = Math.max(0, Math.min(1, state.remainingMs / QUESTION_LIMIT_MS));
+  timerFillEl.style.width = `${ratio * 100}%`;
+  timerFillEl.classList.toggle('warn', ratio <= 0.5 && ratio > 0.25);
+  timerFillEl.classList.toggle('danger', ratio <= 0.25);
+  timerTextEl.textContent = `⏱️ ${(Math.max(0, state.remainingMs) / 1000).toFixed(2)}s`;
+}
+
+function renderTargets() {
+  targetsArenaEl.innerHTML = '';
+  state.currentTargets.forEach((value, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'target-btn';
+    btn.dataset.value = String(value);
+    btn.textContent = String(value);
+
+    const hint = document.createElement('span');
+    hint.className = 'target-key-hint';
+    hint.textContent = String(idx + 1);
+    btn.appendChild(hint);
+
+    btn.addEventListener('click', () => handleTargetChoice(value, btn));
+    targetsArenaEl.appendChild(btn);
+  });
+}
+
+function nextQuestion() {
+  const prevLevel = state.currentLevel;
+  const next = computeLevelAndCount();
+  state.currentLevel = next.level;
+  state.targetCount = next.count;
+
+  if (state.currentLevel > prevLevel && state.cleared > 0) {
+    sound.playLevelUp();
+    feedbackLineEl.className = 'feedback-line';
+    feedbackLineEl.textContent = `🎉 LEVEL UP! 🎯 ${state.targetCount}的！`;
+  }
+
+  state.currentQuestion = generateQuestion(state.mathMode);
+  state.currentTargets = generateTargets(
+    state.currentQuestion.answer,
+    state.targetCount,
+    state.currentQuestion.mode
+  );
+  state.remainingMs = QUESTION_LIMIT_MS;
+  state.lastFrameTime = performance.now();
+  state.mode = MODE.PLAYING;
+
+  questionTextEl.textContent = state.currentQuestion.prompt;
+  renderHud();
+  renderTimer();
+  renderTargets();
+}
+
+function handleTargetChoice(chosenValue, btnEl) {
+  if (state.mode !== MODE.PLAYING) return;
+  state.mode = MODE.LOCKED;
+
+  const reactionMs = Math.max(1, Math.round(QUESTION_LIMIT_MS - state.remainingMs));
+  const correct = state.currentQuestion.answer;
+
+  if (chosenValue === correct) {
+    state.cleared += 1;
+    state.combo += 1;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    state.totalReactionMs += reactionMs;
+    sound.playHit(state.combo);
+
+    if (btnEl) btnEl.classList.add('hit');
+    feedbackLineEl.className = 'feedback-line';
+    feedbackLineEl.textContent = `🎯 ナイス！ (${reactionMs}ms)`;
+    renderHud();
+
+    setTimeout(() => {
+      if (state.mode === MODE.LOCKED) nextQuestion();
+    }, 110);
+  } else {
+    handleMistake(btnEl, `❌ ミス！ 正解は ${correct}`);
+  }
+}
+
+function handleMistake(wrongBtn, message) {
+  state.lives -= 1;
+  state.combo = 0;
+  sound.playMiss();
+
+  if (wrongBtn) wrongBtn.classList.add('miss');
+  const buttons = targetsArenaEl.querySelectorAll('.target-btn');
+  buttons.forEach((b) => {
+    if (Number(b.dataset.value) === state.currentQuestion.answer) {
+      b.classList.add('correct-reveal');
+    }
+  });
+
+  stageEl.classList.remove('shake');
+  void stageEl.offsetWidth;
+  stageEl.classList.add('shake');
+
+  feedbackLineEl.className = 'feedback-line miss';
+  feedbackLineEl.textContent = message;
+  renderHud();
+
+  setTimeout(() => {
+    if (state.mode !== MODE.LOCKED) return;
+    if (state.lives <= 0) {
+      finishGame();
+    } else {
+      nextQuestion();
+    }
+  }, 360);
+}
+
+function startGame() {
+  state.lives = MAX_LIVES;
+  state.cleared = 0;
+  state.combo = 0;
+  state.maxCombo = 0;
+  state.totalReactionMs = 0;
+  const init = computeLevelAndCount();
+  state.currentLevel = init.level;
+  state.targetCount = init.count;
+  feedbackLineEl.textContent = '';
+
+  startOverlay.classList.add('hidden');
+  pauseOverlay.classList.add('hidden');
+  resultOverlay.classList.add('hidden');
+  sound.ensureContext();
+  nextQuestion();
+  syncControlsVisibility();
+}
+
+function pauseGame() {
+  if (state.mode !== MODE.PLAYING) return;
+  state.mode = MODE.PAUSED;
+  pauseOverlay.classList.remove('hidden');
+  syncControlsVisibility();
+}
+
+function resumeGame() {
+  if (state.mode !== MODE.PAUSED) return;
+  state.mode = MODE.PLAYING;
+  state.lastFrameTime = performance.now();
+  pauseOverlay.classList.add('hidden');
+  syncControlsVisibility();
+}
+
+function showTitle() {
+  state.mode = MODE.TITLE;
+  pauseOverlay.classList.add('hidden');
+  resultOverlay.classList.add('hidden');
+  startOverlay.classList.remove('hidden');
+  syncControlsVisibility();
+  updateBestHeader();
+}
+
+function finishGame() {
+  state.mode = MODE.FINISH;
+  pauseOverlay.classList.add('hidden');
+  syncControlsVisibility();
+
+  const isNewBest = state.cleared > 0 && saveBestScore(state.cleared);
+  updateBestHeader();
+  sound.playGameOver(isNewBest);
+
+  resultTitleEl.textContent = `🎯 ${state.cleared}問 クリア！`;
+  newBestPillEl.classList.toggle('hidden', !isNewBest);
+  statClearedEl.textContent = String(state.cleared);
+  statMaxComboEl.textContent = String(state.maxCombo);
+  statAvgMsEl.textContent =
+    state.cleared > 0 ? `${Math.round(state.totalReactionMs / state.cleared)}ms` : '-';
+  statLevelEl.textContent = `Lv.${state.currentLevel} (${state.targetCount}的)`;
+
+  resultOverlay.classList.remove('hidden');
+}
+
+function tick(now) {
+  const dt = state.lastFrameTime ? now - state.lastFrameTime : 0;
+  state.lastFrameTime = now;
+
+  if (state.mode === MODE.PLAYING) {
+    state.remainingMs -= dt;
+    if (state.remainingMs <= 0) {
+      state.remainingMs = 0;
+      renderTimer();
+      state.mode = MODE.LOCKED;
+      handleMistake(null, `⏱️ 時間切れ！ 正解は ${state.currentQuestion.answer}`);
+    } else {
+      renderTimer();
+    }
+  }
+
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (state.mode === MODE.TITLE) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startGame();
+    }
+    return;
+  }
+
+  if (state.mode === MODE.PAUSED) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      resumeGame();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      showTitle();
+    }
+    return;
+  }
+
+  if (state.mode === MODE.FINISH) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startGame();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      showTitle();
+    }
+    return;
+  }
+
+  if (state.mode === MODE.PLAYING) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      pauseGame();
+      return;
+    }
+    if (/^[1-7]$/.test(e.key)) {
+      const idx = Number(e.key) - 1;
+      const btn = targetsArenaEl.children[idx];
+      if (btn) {
+        handleTargetChoice(Number(btn.dataset.value), btn);
+      }
+    }
+  }
+});
+
+modeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    modeButtons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mathMode = btn.dataset.mode;
+    updateBestHeader();
+  });
+});
+
+levelButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    levelButtons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.levelMode = btn.dataset.level;
+    updateBestHeader();
+  });
+});
+
+btnMute.addEventListener('click', () => {
+  sound.toggleMute();
+  updateMuteIcon();
+});
+
+btnStart.addEventListener('click', startGame);
+btnRetry.addEventListener('click', startGame);
+btnBackToTitle.addEventListener('click', showTitle);
+btnPause.addEventListener('click', pauseGame);
+btnExit.addEventListener('click', showTitle);
+btnResume.addEventListener('click', resumeGame);
+btnPauseExit.addEventListener('click', showTitle);
+
+updateMuteIcon();
+updateBestHeader();
+renderHud();
+requestAnimationFrame(tick);
