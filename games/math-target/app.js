@@ -130,7 +130,7 @@ function renderHud() {
     '🤍'.repeat(Math.max(0, MAX_LIVES - state.lives));
   levelBadgeEl.textContent = `Lv.${state.currentLevel} · 🎯 ${state.targetCount}的`;
   scoreDisplayEl.textContent = `✅ ${state.cleared}問`;
-  comboDisplayEl.textContent = `🔥 ${state.combo}`;
+  comboDisplayEl.textContent = state.combo >= 2 ? `🔥 ${state.combo} combo !` : `🔥 ${state.combo}`;
 }
 
 function renderTimer() {
@@ -232,8 +232,13 @@ function handleTargetChoice(chosenValue, btnEl) {
     sound.playHit(state.combo);
 
     if (btnEl) btnEl.classList.add('hit');
-    feedbackLineEl.className = 'feedback-line';
-    feedbackLineEl.textContent = `🎯 ナイス！ (${reactionMs}ms)`;
+    if (state.combo >= 2) {
+      feedbackLineEl.className = 'feedback-line combo';
+      feedbackLineEl.textContent = `🔥 ${state.combo} combo ! (${reactionMs}ms)`;
+    } else {
+      feedbackLineEl.className = 'feedback-line';
+      feedbackLineEl.textContent = `🎯 ナイス！ (${reactionMs}ms)`;
+    }
     renderHud();
 
     setTimeout(() => {
