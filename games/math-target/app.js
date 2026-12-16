@@ -3,7 +3,7 @@ import { sound } from './audio.js';
 
 const STORAGE_BEST_KEY = 'math_target_best_v1';
 const PREVIEW_LIMIT_MS = 1500;
-const QUESTION_LIMIT_MS = 1000;
+const DEFAULT_QUESTION_LIMIT_MS = 1500;
 const MAX_LIVES = 3;
 
 const MODE = {
@@ -26,12 +26,15 @@ const timerFillEl = document.getElementById('timerFill');
 const timerTextEl = document.getElementById('timerText');
 const livesDisplayEl = document.getElementById('livesDisplay');
 const levelBadgeEl = document.getElementById('levelBadge');
+const pointsDisplayEl = document.getElementById('pointsDisplay');
 const scoreDisplayEl = document.getElementById('scoreDisplay');
 const comboDisplayEl = document.getElementById('comboDisplay');
 const questionTextEl = document.getElementById('questionText');
 const feedbackLineEl = document.getElementById('feedbackLine');
 const targetsArenaEl = document.getElementById('targetsArena');
 const comboFxLayerEl = document.getElementById('comboFxLayer');
+const comboSplashWrapEl = document.getElementById('comboSplashWrap');
+const comboBonusTextEl = document.getElementById('comboBonusText');
 const comboSplashEl = document.getElementById('comboSplash');
 
 const startOverlay = document.getElementById('startOverlay');
@@ -45,9 +48,13 @@ const btnBackToTitle = document.getElementById('btnBackToTitle');
 
 const modeButtons = Array.from(document.querySelectorAll('#modeSelector .chip-btn'));
 const levelButtons = Array.from(document.querySelectorAll('#levelSelector .chip-btn'));
+const timeLimitButtons = Array.from(document.querySelectorAll('#timeLimitSelector .chip-btn'));
 
+const resultBadgeEl = document.getElementById('resultBadge');
 const resultTitleEl = document.getElementById('resultTitle');
+const resultSubtitleEl = document.getElementById('resultSubtitle');
 const newBestPillEl = document.getElementById('newBestPill');
+const statScoreEl = document.getElementById('statScore');
 const statClearedEl = document.getElementById('statCleared');
 const statMaxComboEl = document.getElementById('statMaxCombo');
 const statAvgMsEl = document.getElementById('statAvgMs');
@@ -57,7 +64,9 @@ const state = {
   mode: MODE.TITLE,
   mathMode: 'add',
   levelMode: 'seq',
+  questionLimitMs: DEFAULT_QUESTION_LIMIT_MS,
   lives: MAX_LIVES,
+  score: 0,
   cleared: 0,
   combo: 0,
   maxCombo: 0,
@@ -69,7 +78,7 @@ const state = {
   questionStartTime: 0,
   previewRemainingMs: PREVIEW_LIMIT_MS,
   lastCountdownNum: 0,
-  remainingMs: QUESTION_LIMIT_MS,
+  remainingMs: DEFAULT_QUESTION_LIMIT_MS,
   pausedFromMode: null,
   lastFrameTime: 0,
 };
@@ -83,7 +92,7 @@ function loadBestScores() {
 }
 
 function getBestKey() {
-  return `${state.mathMode}:${state.levelMode}`;
+  return `${state.mathMode}:${state.levelMode}:${state.questionLimitMs}`;
 }
 
 function getBestScore() {
@@ -102,7 +111,7 @@ function saveBestScore(score) {
 }
 
 function updateBestHeader() {
-  bestScoreEl.textContent = String(getBestScore());
+  bestScoreEl.textContent = getBestScore().toLocaleString();
 }
 
 function updateMuteIcon() {
@@ -160,12 +169,20 @@ function getComboStyle(combo) {
   return { ...COMBO_TIERS[tierIdx], isRainbow: false };
 }
 
+function getClearGoal() {
+  if (state.questionLimitMs === 2000) return 10; // EASY
+  if (state.questionLimitMs === 1500) return 20; // NORMAL
+  return null; // HARD (endless)
+}
+
 function renderHud() {
   livesDisplayEl.textContent =
     '❤️'.repeat(Math.max(0, state.lives)) +
     '🤍'.repeat(Math.max(0, MAX_LIVES - state.lives));
   levelBadgeEl.textContent = `Lv.${state.currentLevel} · 🎯 ${state.targetCount}的`;
-  scoreDisplayEl.textContent = `✅ ${state.cleared}問`;
+  const goal = getClearGoal();
+  pointsDisplayEl.textContent = `⭐ ${state.score.toLocaleString()}`;
+  scoreDisplayEl.textContent = goal ? `✅ ${state.cleared}/${goal}問` : `✅ ${state.cleared}問`;
   comboDisplayEl.textContent = state.combo >= 2 ? `🔥 ${state.combo} combo !` : `🔥 ${state.combo}`;
   const style = getComboStyle(state.combo);
   comboDisplayEl.classList.toggle('rainbow', style.isRainbow);
@@ -180,7 +197,7 @@ function renderTimer() {
     timerTextEl.textContent = `👀 選択肢をチェック！ (${(Math.max(0, state.previewRemainingMs) / 1000).toFixed(2)}s)`;
     return;
   }
-  const ratio = Math.max(0, Math.min(1, state.remainingMs / QUESTION_LIMIT_MS));
+  const ratio = Math.max(0, Math.min(1, state.remainingMs / state.questionLimitMs));
   timerFillEl.style.width = `${ratio * 100}%`;
   timerFillEl.classList.toggle('warn', ratio <= 0.5 && ratio > 0.25);
   timerFillEl.classList.toggle('danger', ratio <= 0.25);
@@ -201,7 +218,7 @@ function renderTargets(isPreview = false) {
     hint.textContent = String(idx + 1);
     btn.appendChild(hint);
 
-    btn.addEventListener('click', () => handleTargetChoice(value, btn));
+    btn.addEventListener('click', (e) => handleTargetChoice(value, btn, e));
     targetsArenaEl.appendChild(btn);
   });
 }
@@ -218,7 +235,7 @@ function renderPreviewCountdown() {
 
 function beginQuestionPhase() {
   state.mode = MODE.PLAYING;
-  state.remainingMs = QUESTION_LIMIT_MS;
+  state.remainingMs = state.questionLimitMs;
   state.lastFrameTime = performance.now();
   questionTextEl.className = 'question-text';
   questionTextEl.textContent = state.currentQuestion.prompt;
@@ -246,7 +263,7 @@ function nextQuestion() {
   );
   state.previewRemainingMs = PREVIEW_LIMIT_MS;
   state.lastCountdownNum = 0;
-  state.remainingMs = QUESTION_LIMIT_MS;
+  state.remainingMs = state.questionLimitMs;
   state.lastFrameTime = performance.now();
   state.mode = MODE.PREVIEW;
 
@@ -256,16 +273,21 @@ function nextQuestion() {
   renderTimer();
 }
 
-function triggerComboSplash(combo) {
+function triggerComboSplash(combo, multiplier, earnedPoints) {
   const style = getComboStyle(combo);
+  const multLabel = multiplier.toFixed(1).replace(/\.0$/, '');
+  comboBonusTextEl.textContent = `×${multLabel} (+${earnedPoints}pts)`;
+  comboBonusTextEl.style.setProperty('--combo-glow', style.glow);
+
   comboSplashEl.textContent = `${combo} combo !`;
   comboSplashEl.style.setProperty('--combo-grad', style.grad);
   comboSplashEl.style.setProperty('--combo-glow', style.glow);
   comboSplashEl.classList.toggle('rainbow', style.isRainbow);
-  comboSplashEl.classList.remove('hidden');
-  comboSplashEl.style.animation = 'none';
-  void comboSplashEl.offsetWidth;
-  comboSplashEl.style.animation = '';
+
+  comboSplashWrapEl.classList.remove('hidden');
+  comboSplashWrapEl.style.animation = 'none';
+  void comboSplashWrapEl.offsetWidth;
+  comboSplashWrapEl.style.animation = '';
 
   const ring = document.createElement('div');
   ring.className = 'combo-ring';
@@ -288,11 +310,32 @@ function triggerComboSplash(combo) {
   }
 }
 
-function handleTargetChoice(chosenValue, btnEl) {
+function addBulletHole(btnEl, clickEvent) {
+  if (!btnEl) return;
+  const hole = document.createElement('span');
+  hole.className = 'bullet-hole';
+
+  if (clickEvent && clickEvent.clientX && clickEvent.clientY) {
+    const rect = btnEl.getBoundingClientRect();
+    const xPct = Math.max(18, Math.min(82, ((clickEvent.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(18, Math.min(82, ((clickEvent.clientY - rect.top) / rect.height) * 100));
+    hole.style.left = `${xPct}%`;
+    hole.style.top = `${yPct}%`;
+  } else {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 16 + Math.random() * 18;
+    hole.style.left = `${50 + Math.cos(angle) * radius}%`;
+    hole.style.top = `${50 + Math.sin(angle) * radius}%`;
+  }
+
+  btnEl.appendChild(hole);
+}
+
+function handleTargetChoice(chosenValue, btnEl, clickEvent = null) {
   if (state.mode !== MODE.PLAYING) return;
   state.mode = MODE.LOCKED;
 
-  const reactionMs = Math.max(1, Math.round(QUESTION_LIMIT_MS - state.remainingMs));
+  const reactionMs = Math.max(1, Math.round(state.questionLimitMs - state.remainingMs));
   const correct = state.currentQuestion.answer;
 
   if (chosenValue === correct) {
@@ -300,15 +343,22 @@ function handleTargetChoice(chosenValue, btnEl) {
     state.combo += 1;
     if (state.combo > state.maxCombo) state.maxCombo = state.combo;
     state.totalReactionMs += reactionMs;
+    const speedBonus = Math.round((Math.max(0, state.remainingMs) / state.questionLimitMs) * 50);
+    const comboMultiplier = 1 + Math.floor(state.combo / 3) * 0.5;
+    const earnedPoints = Math.round((100 + speedBonus) * comboMultiplier);
+    state.score += earnedPoints;
     sound.playHit(state.combo);
 
-    if (btnEl) btnEl.classList.add('hit');
+    if (btnEl) {
+      btnEl.classList.add('hit');
+      addBulletHole(btnEl, clickEvent);
+    }
     if (state.combo >= 2) {
       const style = getComboStyle(state.combo);
       feedbackLineEl.className = style.isRainbow ? 'feedback-line combo rainbow' : 'feedback-line combo';
       feedbackLineEl.style.color = style.isRainbow ? '' : style.solid;
       feedbackLineEl.textContent = `🔥 ${state.combo} combo ! (${reactionMs}ms)`;
-      triggerComboSplash(state.combo);
+      triggerComboSplash(state.combo, comboMultiplier, earnedPoints);
     } else {
       feedbackLineEl.className = 'feedback-line';
       feedbackLineEl.style.color = '';
@@ -316,9 +366,17 @@ function handleTargetChoice(chosenValue, btnEl) {
     }
     renderHud();
 
+    const goal = getClearGoal();
+    const isClear = goal !== null && state.cleared >= goal;
+
     setTimeout(() => {
-      if (state.mode === MODE.LOCKED) nextQuestion();
-    }, 110);
+      if (state.mode !== MODE.LOCKED) return;
+      if (isClear) {
+        finishGame(true);
+      } else {
+        nextQuestion();
+      }
+    }, 160);
   } else {
     handleMistake(btnEl, `❌ ミス！ 正解は ${correct}`);
   }
@@ -357,6 +415,7 @@ function handleMistake(wrongBtn, message) {
 
 function startGame() {
   state.lives = MAX_LIVES;
+  state.score = 0;
   state.cleared = 0;
   state.combo = 0;
   state.maxCombo = 0;
@@ -365,7 +424,7 @@ function startGame() {
   state.currentLevel = init.level;
   state.targetCount = init.count;
   feedbackLineEl.textContent = '';
-  comboSplashEl.classList.add('hidden');
+  comboSplashWrapEl.classList.add('hidden');
 
   startOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
@@ -401,17 +460,38 @@ function showTitle() {
   updateBestHeader();
 }
 
-function finishGame() {
+function getDifficultyLabel() {
+  if (state.questionLimitMs === 2000) return 'EASY (10問)';
+  if (state.questionLimitMs === 1500) return 'NORMAL (20問)';
+  return 'HARD (∞)';
+}
+
+function finishGame(isClear = false) {
   state.mode = MODE.FINISH;
   pauseOverlay.classList.add('hidden');
   syncControlsVisibility();
 
-  const isNewBest = state.cleared > 0 && saveBestScore(state.cleared);
+  const isNewBest = state.score > 0 && saveBestScore(state.score);
   updateBestHeader();
-  sound.playGameOver(isNewBest);
+  if (isClear) {
+    sound.playGameClear();
+  } else {
+    sound.playGameOver(isNewBest);
+  }
 
-  resultTitleEl.textContent = `🎯 ${state.cleared}問 クリア！`;
+  resultBadgeEl.textContent = isClear ? '🏆 CLEAR' : 'RESULT';
+  resultTitleEl.classList.toggle('clear-hero', isClear);
+  if (isClear) {
+    resultTitleEl.textContent = 'GAME CLEAR';
+    resultSubtitleEl.textContent = getDifficultyLabel();
+    resultSubtitleEl.classList.remove('hidden');
+  } else {
+    resultTitleEl.textContent = `🎯 ${state.cleared}問`;
+    resultSubtitleEl.textContent = getDifficultyLabel();
+    resultSubtitleEl.classList.remove('hidden');
+  }
   newBestPillEl.classList.toggle('hidden', !isNewBest);
+  statScoreEl.textContent = `⭐ ${state.score.toLocaleString()}`;
   statClearedEl.textContent = String(state.cleared);
   statMaxComboEl.textContent = String(state.maxCombo);
   statAvgMsEl.textContent =
@@ -519,6 +599,15 @@ levelButtons.forEach((btn) => {
     levelButtons.forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     state.levelMode = btn.dataset.level;
+    updateBestHeader();
+  });
+});
+
+timeLimitButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    timeLimitButtons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.questionLimitMs = Number(btn.dataset.limit) || DEFAULT_QUESTION_LIMIT_MS;
     updateBestHeader();
   });
 });

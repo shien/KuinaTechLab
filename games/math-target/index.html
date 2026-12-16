@@ -41,7 +41,8 @@
             <span id="levelBadge" class="level-badge">Lv.1 · 🎯 3的</span>
           </div>
           <div class="hud-group">
-            <span id="scoreDisplay" class="hud-stat">✅ 0問</span>
+            <span id="pointsDisplay" class="hud-stat">⭐ 0</span>
+            <span id="scoreDisplay" class="hud-stat">✅ 0/20問</span>
             <span id="comboDisplay" class="hud-stat">🔥 0</span>
           </div>
         </div>
@@ -57,7 +58,10 @@
 
       <!-- Huge Overlapping Combo Splash & Particle Layer -->
       <div id="comboFxLayer" class="combo-fx-layer" aria-hidden="true">
-        <div id="comboSplash" class="combo-splash hidden"></div>
+        <div id="comboSplashWrap" class="combo-splash-wrap hidden">
+          <div id="comboBonusText" class="combo-bonus-text"></div>
+          <div id="comboSplash" class="combo-splash"></div>
+        </div>
       </div>
 
       <!-- Start Overlay -->
@@ -67,7 +71,7 @@
           <h2>⚡ 早打ち計算</h2>
           <p class="card-desc">
             1.5秒の <strong>3・2・1</strong> カウントダウンで選択肢をチェック！<br />
-            問題が出たら <strong>1秒以内</strong> に早打ちしよう（30コンボごとに 3 → 5 → 7択・ライフ3）。
+            問題が出たら <strong>制限時間内</strong> に早打ちしよう（30コンボごとに 3 → 5 → 7択・ライフ3）。
           </p>
 
           <div class="option-group">
@@ -87,6 +91,15 @@
               <button class="chip-btn wide active" type="button" data-level="seq">📈 レベル順 (3 → 5 → 7的)</button>
               <button class="chip-btn" type="button" data-level="3">🎯 3的固定</button>
               <button class="chip-btn" type="button" data-level="5">🎯 5的固定</button>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <span class="option-label">難易度</span>
+            <div class="chip-row cols-3" id="timeLimitSelector">
+              <button class="chip-btn" type="button" data-limit="2000">🟢 EASY (10問)</button>
+              <button class="chip-btn active" type="button" data-limit="1500">🟡 NORMAL (20問)</button>
+              <button class="chip-btn" type="button" data-limit="1000">🔴 HARD (∞)</button>
             </div>
           </div>
 
@@ -110,11 +123,16 @@
       <!-- Result Overlay -->
       <section id="resultOverlay" class="overlay hidden" aria-label="リザルト">
         <div class="card">
-          <div class="card-badge">RESULT</div>
-          <h2 id="resultTitle">🎯 0問 クリア！</h2>
+          <div id="resultBadge" class="card-badge">RESULT</div>
+          <h2 id="resultTitle" class="result-title">🎯 0問</h2>
+          <p id="resultSubtitle" class="result-subtitle hidden"></p>
           <span id="newBestPill" class="new-best-pill hidden">🎉 NEW BEST!</span>
 
           <div class="stats-grid">
+            <div class="stat-box" style="grid-column: span 2;">
+              <div id="statScore" class="stat-value">⭐ 0</div>
+              <div class="stat-label">⭐ スコア</div>
+            </div>
             <div class="stat-box">
               <div id="statCleared" class="stat-value">0</div>
               <div class="stat-label">✅ 正解数</div>
