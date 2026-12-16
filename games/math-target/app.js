@@ -3,7 +3,7 @@ import { sound } from './audio.js';
 
 const STORAGE_BEST_KEY = 'math_target_best_v1';
 const PREVIEW_LIMIT_MS = 1500;
-const DEFAULT_QUESTION_LIMIT_MS = 1000;
+const DEFAULT_QUESTION_LIMIT_MS = 1500;
 const MAX_LIVES = 3;
 
 const MODE = {
