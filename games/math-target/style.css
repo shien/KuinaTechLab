@@ -347,6 +347,103 @@ body {
   justify-content: center;
 }
 
+/* Huge Overlapping Combo Splash & Effects */
+.combo-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 15;
+}
+
+.combo-splash {
+  position: relative;
+  font-size: clamp(4.2rem, 15vw, 9.2rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  background: linear-gradient(135deg, #fef08a 0%, #fb923c 48%, #f43f5e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.45);
+  filter:
+    drop-shadow(0 0 18px rgba(251, 146, 60, 0.9))
+    drop-shadow(0 0 42px rgba(244, 63, 94, 0.85))
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+  animation: comboPop 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.combo-splash.hidden {
+  display: none;
+}
+
+@keyframes comboPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-10deg);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.22) rotate(-4deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.02) rotate(-3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18) translateY(-18px) rotate(-2deg);
+  }
+}
+
+.combo-ring {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 6px solid rgba(253, 224, 71, 0.9);
+  box-shadow: 0 0 36px rgba(251, 146, 60, 0.95), inset 0 0 24px rgba(244, 63, 94, 0.75);
+  animation: comboRingExpand 0.65s ease-out forwards;
+}
+
+@keyframes comboRingExpand {
+  0% {
+    opacity: 1;
+    transform: scale(0.25);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4.2);
+  }
+}
+
+.combo-spark {
+  position: absolute;
+  width: var(--size, 14px);
+  height: var(--size, 14px);
+  border-radius: 50%;
+  background: var(--color, #fde047);
+  box-shadow: 0 0 16px var(--color, #fde047);
+  animation: comboSparkFly 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes comboSparkFly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.2);
+  }
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

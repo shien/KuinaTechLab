@@ -31,6 +31,8 @@ const comboDisplayEl = document.getElementById('comboDisplay');
 const questionTextEl = document.getElementById('questionText');
 const feedbackLineEl = document.getElementById('feedbackLine');
 const targetsArenaEl = document.getElementById('targetsArena');
+const comboFxLayerEl = document.getElementById('comboFxLayer');
+const comboSplashEl = document.getElementById('comboSplash');
 
 const startOverlay = document.getElementById('startOverlay');
 const pauseOverlay = document.getElementById('pauseOverlay');
@@ -217,6 +219,34 @@ function nextQuestion() {
   renderTimer();
 }
 
+function triggerComboSplash(combo) {
+  comboSplashEl.textContent = `${combo} combo !`;
+  comboSplashEl.classList.remove('hidden');
+  comboSplashEl.style.animation = 'none';
+  void comboSplashEl.offsetWidth;
+  comboSplashEl.style.animation = '';
+
+  const ring = document.createElement('div');
+  ring.className = 'combo-ring';
+  comboFxLayerEl.appendChild(ring);
+  setTimeout(() => ring.remove(), 700);
+
+  const colors = ['#fde047', '#fb923c', '#f43f5e', '#22d3ee', '#34d399', '#c084fc'];
+  const sparkCount = Math.min(34, 16 + combo * 2);
+  for (let i = 0; i < sparkCount; i++) {
+    const spark = document.createElement('div');
+    spark.className = 'combo-spark';
+    const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.35;
+    const dist = 120 + Math.random() * 240;
+    spark.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+    spark.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+    spark.style.setProperty('--size', `${10 + Math.round(Math.random() * 12)}px`);
+    spark.style.setProperty('--color', colors[i % colors.length]);
+    comboFxLayerEl.appendChild(spark);
+    setTimeout(() => spark.remove(), 720);
+  }
+}
+
 function handleTargetChoice(chosenValue, btnEl) {
   if (state.mode !== MODE.PLAYING) return;
   state.mode = MODE.LOCKED;
@@ -235,6 +265,7 @@ function handleTargetChoice(chosenValue, btnEl) {
     if (state.combo >= 2) {
       feedbackLineEl.className = 'feedback-line combo';
       feedbackLineEl.textContent = `🔥 ${state.combo} combo ! (${reactionMs}ms)`;
+      triggerComboSplash(state.combo);
     } else {
       feedbackLineEl.className = 'feedback-line';
       feedbackLineEl.textContent = `🎯 ナイス！ (${reactionMs}ms)`;
@@ -290,6 +321,7 @@ function startGame() {
   state.currentLevel = init.level;
   state.targetCount = init.count;
   feedbackLineEl.textContent = '';
+  comboSplashEl.classList.add('hidden');
 
   startOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
