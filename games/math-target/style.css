@@ -139,8 +139,43 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 18px 18px 26px;
-  background: radial-gradient(circle at 50% 25%, #172554 0%, #090e1a 75%);
+  cursor: crosshair;
+  /* Indoor shooting range atmosphere: overhead range spotlights, lane walls, and floor ledge */
+  background:
+    /* Overhead range spotlights */
+    radial-gradient(ellipse 36% 42% at 22% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 70%),
+    radial-gradient(ellipse 44% 50% at 50% 0%, rgba(253, 224, 71, 0.14) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 42% at 78% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 70%),
+    /* Shooting range floor / counter ledge */
+    linear-gradient(180deg, transparent 0%, transparent 80%, rgba(30, 41, 59, 0.72) 81%, rgba(15, 23, 42, 0.96) 100%),
+    /* Acoustic ribbed range wall */
+    repeating-linear-gradient(
+      90deg,
+      rgba(148, 163, 184, 0.03) 0px,
+      rgba(148, 163, 184, 0.03) 2px,
+      transparent 2px,
+      transparent 28px
+    ),
+    radial-gradient(circle at 50% 42%, #1e293b 0%, #0b1120 68%, #050814 100%);
   overflow: hidden;
+}
+
+/* Perspective lane dividers on the shooting range */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(2, 6, 23, 0.55) 0%, transparent 14%, transparent 86%, rgba(2, 6, 23, 0.55) 100%),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 54px,
+      rgba(148, 163, 184, 0.045) 55px,
+      transparent 56px
+    );
 }
 
 .stage.shake {
@@ -262,6 +297,7 @@ body {
 }
 
 .targets-arena {
+  position: relative;
   width: 100%;
   max-width: 860px;
   flex: 1;
@@ -270,7 +306,22 @@ body {
   justify-content: center;
   flex-wrap: wrap;
   gap: 16px;
-  padding: 8px 0;
+  padding: 16px 0 8px;
+}
+
+/* Overhead target carrier rail */
+.targets-arena::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-64px);
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.45) 12%, rgba(226, 232, 240, 0.65) 50%, rgba(148, 163, 184, 0.45) 88%, transparent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
 }
 
 .target-btn {
