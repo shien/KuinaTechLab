@@ -68,6 +68,12 @@ class SoundEngine {
       [330, 277, 220].forEach((f, i) => this.tone(f, 0.18, 'sine', 0.08, i * 0.11));
     }
   }
+
+  playGameClear() {
+    [523, 659, 784, 1046, 1318].forEach((f, i) => {
+      this.tone(f, 0.18, 'triangle', 0.09, i * 0.08);
+    });
+  }
 }
 
 export const sound = new SoundEngine();

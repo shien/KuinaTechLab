@@ -26,12 +26,15 @@ const timerFillEl = document.getElementById('timerFill');
 const timerTextEl = document.getElementById('timerText');
 const livesDisplayEl = document.getElementById('livesDisplay');
 const levelBadgeEl = document.getElementById('levelBadge');
+const pointsDisplayEl = document.getElementById('pointsDisplay');
 const scoreDisplayEl = document.getElementById('scoreDisplay');
 const comboDisplayEl = document.getElementById('comboDisplay');
 const questionTextEl = document.getElementById('questionText');
 const feedbackLineEl = document.getElementById('feedbackLine');
 const targetsArenaEl = document.getElementById('targetsArena');
 const comboFxLayerEl = document.getElementById('comboFxLayer');
+const comboSplashWrapEl = document.getElementById('comboSplashWrap');
+const comboBonusTextEl = document.getElementById('comboBonusText');
 const comboSplashEl = document.getElementById('comboSplash');
 
 const startOverlay = document.getElementById('startOverlay');
@@ -47,8 +50,11 @@ const modeButtons = Array.from(document.querySelectorAll('#modeSelector .chip-bt
 const levelButtons = Array.from(document.querySelectorAll('#levelSelector .chip-btn'));
 const timeLimitButtons = Array.from(document.querySelectorAll('#timeLimitSelector .chip-btn'));
 
+const resultBadgeEl = document.getElementById('resultBadge');
 const resultTitleEl = document.getElementById('resultTitle');
+const resultSubtitleEl = document.getElementById('resultSubtitle');
 const newBestPillEl = document.getElementById('newBestPill');
+const statScoreEl = document.getElementById('statScore');
 const statClearedEl = document.getElementById('statCleared');
 const statMaxComboEl = document.getElementById('statMaxCombo');
 const statAvgMsEl = document.getElementById('statAvgMs');
@@ -60,6 +66,7 @@ const state = {
   levelMode: 'seq',
   questionLimitMs: DEFAULT_QUESTION_LIMIT_MS,
   lives: MAX_LIVES,
+  score: 0,
   cleared: 0,
   combo: 0,
   maxCombo: 0,
@@ -104,7 +111,7 @@ function saveBestScore(score) {
 }
 
 function updateBestHeader() {
-  bestScoreEl.textContent = String(getBestScore());
+  bestScoreEl.textContent = getBestScore().toLocaleString();
 }
 
 function updateMuteIcon() {
@@ -162,12 +169,20 @@ function getComboStyle(combo) {
   return { ...COMBO_TIERS[tierIdx], isRainbow: false };
 }
 
+function getClearGoal() {
+  if (state.questionLimitMs === 2000) return 10; // EASY
+  if (state.questionLimitMs === 1500) return 20; // NORMAL
+  return null; // HARD (endless)
+}
+
 function renderHud() {
   livesDisplayEl.textContent =
     '❤️'.repeat(Math.max(0, state.lives)) +
     '🤍'.repeat(Math.max(0, MAX_LIVES - state.lives));
   levelBadgeEl.textContent = `Lv.${state.currentLevel} · 🎯 ${state.targetCount}的`;
-  scoreDisplayEl.textContent = `✅ ${state.cleared}問`;
+  const goal = getClearGoal();
+  pointsDisplayEl.textContent = `⭐ ${state.score.toLocaleString()}`;
+  scoreDisplayEl.textContent = goal ? `✅ ${state.cleared}/${goal}問` : `✅ ${state.cleared}問`;
   comboDisplayEl.textContent = state.combo >= 2 ? `🔥 ${state.combo} combo !` : `🔥 ${state.combo}`;
   const style = getComboStyle(state.combo);
   comboDisplayEl.classList.toggle('rainbow', style.isRainbow);
@@ -258,16 +273,21 @@ function nextQuestion() {
   renderTimer();
 }
 
-function triggerComboSplash(combo) {
+function triggerComboSplash(combo, multiplier, earnedPoints) {
   const style = getComboStyle(combo);
+  const multLabel = multiplier.toFixed(1).replace(/\.0$/, '');
+  comboBonusTextEl.textContent = `×${multLabel} (+${earnedPoints}pts)`;
+  comboBonusTextEl.style.setProperty('--combo-glow', style.glow);
+
   comboSplashEl.textContent = `${combo} combo !`;
   comboSplashEl.style.setProperty('--combo-grad', style.grad);
   comboSplashEl.style.setProperty('--combo-glow', style.glow);
   comboSplashEl.classList.toggle('rainbow', style.isRainbow);
-  comboSplashEl.classList.remove('hidden');
-  comboSplashEl.style.animation = 'none';
-  void comboSplashEl.offsetWidth;
-  comboSplashEl.style.animation = '';
+
+  comboSplashWrapEl.classList.remove('hidden');
+  comboSplashWrapEl.style.animation = 'none';
+  void comboSplashWrapEl.offsetWidth;
+  comboSplashWrapEl.style.animation = '';
 
   const ring = document.createElement('div');
   ring.className = 'combo-ring';
@@ -323,6 +343,10 @@ function handleTargetChoice(chosenValue, btnEl, clickEvent = null) {
     state.combo += 1;
     if (state.combo > state.maxCombo) state.maxCombo = state.combo;
     state.totalReactionMs += reactionMs;
+    const speedBonus = Math.round((Math.max(0, state.remainingMs) / state.questionLimitMs) * 50);
+    const comboMultiplier = 1 + Math.floor(state.combo / 3) * 0.5;
+    const earnedPoints = Math.round((100 + speedBonus) * comboMultiplier);
+    state.score += earnedPoints;
     sound.playHit(state.combo);
 
     if (btnEl) {
@@ -334,7 +358,7 @@ function handleTargetChoice(chosenValue, btnEl, clickEvent = null) {
       feedbackLineEl.className = style.isRainbow ? 'feedback-line combo rainbow' : 'feedback-line combo';
       feedbackLineEl.style.color = style.isRainbow ? '' : style.solid;
       feedbackLineEl.textContent = `🔥 ${state.combo} combo ! (${reactionMs}ms)`;
-      triggerComboSplash(state.combo);
+      triggerComboSplash(state.combo, comboMultiplier, earnedPoints);
     } else {
       feedbackLineEl.className = 'feedback-line';
       feedbackLineEl.style.color = '';
@@ -342,8 +366,16 @@ function handleTargetChoice(chosenValue, btnEl, clickEvent = null) {
     }
     renderHud();
 
+    const goal = getClearGoal();
+    const isClear = goal !== null && state.cleared >= goal;
+
     setTimeout(() => {
-      if (state.mode === MODE.LOCKED) nextQuestion();
+      if (state.mode !== MODE.LOCKED) return;
+      if (isClear) {
+        finishGame(true);
+      } else {
+        nextQuestion();
+      }
     }, 160);
   } else {
     handleMistake(btnEl, `❌ ミス！ 正解は ${correct}`);
@@ -383,6 +415,7 @@ function handleMistake(wrongBtn, message) {
 
 function startGame() {
   state.lives = MAX_LIVES;
+  state.score = 0;
   state.cleared = 0;
   state.combo = 0;
   state.maxCombo = 0;
@@ -391,7 +424,7 @@ function startGame() {
   state.currentLevel = init.level;
   state.targetCount = init.count;
   feedbackLineEl.textContent = '';
-  comboSplashEl.classList.add('hidden');
+  comboSplashWrapEl.classList.add('hidden');
 
   startOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
@@ -427,17 +460,38 @@ function showTitle() {
   updateBestHeader();
 }
 
-function finishGame() {
+function getDifficultyLabel() {
+  if (state.questionLimitMs === 2000) return 'EASY (10問)';
+  if (state.questionLimitMs === 1500) return 'NORMAL (20問)';
+  return 'HARD (∞)';
+}
+
+function finishGame(isClear = false) {
   state.mode = MODE.FINISH;
   pauseOverlay.classList.add('hidden');
   syncControlsVisibility();
 
-  const isNewBest = state.cleared > 0 && saveBestScore(state.cleared);
+  const isNewBest = state.score > 0 && saveBestScore(state.score);
   updateBestHeader();
-  sound.playGameOver(isNewBest);
+  if (isClear) {
+    sound.playGameClear();
+  } else {
+    sound.playGameOver(isNewBest);
+  }
 
-  resultTitleEl.textContent = `🎯 ${state.cleared}問 クリア！`;
+  resultBadgeEl.textContent = isClear ? '🏆 CLEAR' : 'RESULT';
+  resultTitleEl.classList.toggle('clear-hero', isClear);
+  if (isClear) {
+    resultTitleEl.textContent = 'GAME CLEAR';
+    resultSubtitleEl.textContent = getDifficultyLabel();
+    resultSubtitleEl.classList.remove('hidden');
+  } else {
+    resultTitleEl.textContent = `🎯 ${state.cleared}問`;
+    resultSubtitleEl.textContent = getDifficultyLabel();
+    resultSubtitleEl.classList.remove('hidden');
+  }
   newBestPillEl.classList.toggle('hidden', !isNewBest);
+  statScoreEl.textContent = `⭐ ${state.score.toLocaleString()}`;
   statClearedEl.textContent = String(state.cleared);
   statMaxComboEl.textContent = String(state.maxCombo);
   statAvgMsEl.textContent =
