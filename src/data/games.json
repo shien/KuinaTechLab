@@ -171,6 +171,50 @@
           "descEn": "Build combos without misses to boost your score multiplier. Review KPM, accuracy, and max combo on the result screen."
         }
       ]
+    },
+    {
+      "slug": "math-target",
+      "featured": false,
+      "status": "playable",
+      "statusLabelJa": "プレイ可能",
+      "statusLabelEn": "PLAYABLE",
+      "accent": "#f43f5e",
+      "accentAlt": "#fbbf24",
+      "titleJa": "早打ち計算",
+      "titleEn": "QUICK MATH 1SEC",
+      "subtitleEn": "1-SECOND QUICK MATH",
+      "pitchJa": "1.5秒の3・2・1カウントダウンで選択肢を先読みし、問題が表示されたら1秒以内に正解を撃ち抜くライフ3の早打ち計算ゲーム。",
+      "pitchEn": "Scan the targets during a 1.5s 3-2-1 countdown, then answer within 1 second across addition, subtraction (<18), multiplication, and division.",
+      "tags": ["action", "learning"],
+      "tagLabels": [
+        { "id": "action", "ja": "アクション", "en": "Action" },
+        { "id": "learning", "ja": "計算・まなび", "en": "Math" }
+      ],
+      "playUrl": "games/math-target/index.html",
+      "bundle": {
+        "sourceDir": "games/math-target"
+      },
+      "metrics": [
+        { "value": "1.00s", "labelJa": "制限時間", "labelEn": "Per Question" },
+        { "value": "3 → 5 → 7", "labelJa": "的の数", "labelEn": "Targets" },
+        { "value": "❤️❤️❤️", "labelJa": "ライフ", "labelEn": "Lives" }
+      ],
+      "mechanics": [
+        {
+          "icon": "🎯",
+          "titleJa": "1秒以内に正しい的を撃ち抜く",
+          "titleEn": "Shoot the Right Target in 1s",
+          "descJa": "レベル順に的が 3個 → 5個 → 7個 と増加。タップ／クリックでも数字キー 1〜7 でも素早く選択できます。",
+          "descEn": "Targets scale from 3 to 5 to 7 as you clear questions. Tap or press keys 1–7."
+        },
+        {
+          "icon": "🧮",
+          "titleJa": "4種類の計算モード＆4種ミックス",
+          "titleEn": "4 Math Modes & Mix",
+          "descJa": "1〜9の足し算、18未満の引き算、九九、九九から転用した割り算を個別に練習したり、ミックスで挑戦したりできます。",
+          "descEn": "Practice 1–9 addition, <18 subtraction, times tables, and derived division—or mix all four."
+        }
+      ]
     }
   ],
   "life": [
