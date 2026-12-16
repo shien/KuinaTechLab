@@ -203,7 +203,7 @@ function renderTargets(isPreview = false) {
     hint.textContent = String(idx + 1);
     btn.appendChild(hint);
 
-    btn.addEventListener('click', () => handleTargetChoice(value, btn));
+    btn.addEventListener('click', (e) => handleTargetChoice(value, btn, e));
     targetsArenaEl.appendChild(btn);
   });
 }
@@ -290,7 +290,28 @@ function triggerComboSplash(combo) {
   }
 }
 
-function handleTargetChoice(chosenValue, btnEl) {
+function addBulletHole(btnEl, clickEvent) {
+  if (!btnEl) return;
+  const hole = document.createElement('span');
+  hole.className = 'bullet-hole';
+
+  if (clickEvent && clickEvent.clientX && clickEvent.clientY) {
+    const rect = btnEl.getBoundingClientRect();
+    const xPct = Math.max(18, Math.min(82, ((clickEvent.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(18, Math.min(82, ((clickEvent.clientY - rect.top) / rect.height) * 100));
+    hole.style.left = `${xPct}%`;
+    hole.style.top = `${yPct}%`;
+  } else {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 16 + Math.random() * 18;
+    hole.style.left = `${50 + Math.cos(angle) * radius}%`;
+    hole.style.top = `${50 + Math.sin(angle) * radius}%`;
+  }
+
+  btnEl.appendChild(hole);
+}
+
+function handleTargetChoice(chosenValue, btnEl, clickEvent = null) {
   if (state.mode !== MODE.PLAYING) return;
   state.mode = MODE.LOCKED;
 
@@ -304,7 +325,10 @@ function handleTargetChoice(chosenValue, btnEl) {
     state.totalReactionMs += reactionMs;
     sound.playHit(state.combo);
 
-    if (btnEl) btnEl.classList.add('hit');
+    if (btnEl) {
+      btnEl.classList.add('hit');
+      addBulletHole(btnEl, clickEvent);
+    }
     if (state.combo >= 2) {
       const style = getComboStyle(state.combo);
       feedbackLineEl.className = style.isRainbow ? 'feedback-line combo rainbow' : 'feedback-line combo';
@@ -320,7 +344,7 @@ function handleTargetChoice(chosenValue, btnEl) {
 
     setTimeout(() => {
       if (state.mode === MODE.LOCKED) nextQuestion();
-    }, 110);
+    }, 160);
   } else {
     handleMistake(btnEl, `❌ ミス！ 正解は ${correct}`);
   }
