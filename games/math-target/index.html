@@ -67,7 +67,7 @@
           <h2>⚡ 早打ち計算</h2>
           <p class="card-desc">
             1.5秒の <strong>3・2・1</strong> カウントダウンで選択肢をチェック！<br />
-            問題が出たら <strong>1秒以内</strong> に早打ちしよう（30コンボごとに 3 → 5 → 7択・ライフ3）。
+            問題が出たら <strong>制限時間内</strong> に早打ちしよう（30コンボごとに 3 → 5 → 7択・ライフ3）。
           </p>
 
           <div class="option-group">
@@ -87,6 +87,15 @@
               <button class="chip-btn wide active" type="button" data-level="seq">📈 レベル順 (3 → 5 → 7的)</button>
               <button class="chip-btn" type="button" data-level="3">🎯 3的固定</button>
               <button class="chip-btn" type="button" data-level="5">🎯 5的固定</button>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <span class="option-label">回答の制限時間</span>
+            <div class="chip-row cols-3" id="timeLimitSelector">
+              <button class="chip-btn active" type="button" data-limit="1000">⏱️ 1秒</button>
+              <button class="chip-btn" type="button" data-limit="2000">⏱️ 2秒</button>
+              <button class="chip-btn" type="button" data-limit="5000">⏱️ 5秒</button>
             </div>
           </div>
 

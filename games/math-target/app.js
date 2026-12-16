@@ -3,7 +3,7 @@ import { sound } from './audio.js';
 
 const STORAGE_BEST_KEY = 'math_target_best_v1';
 const PREVIEW_LIMIT_MS = 1500;
-const QUESTION_LIMIT_MS = 1000;
+const DEFAULT_QUESTION_LIMIT_MS = 1000;
 const MAX_LIVES = 3;
 
 const MODE = {
@@ -45,6 +45,7 @@ const btnBackToTitle = document.getElementById('btnBackToTitle');
 
 const modeButtons = Array.from(document.querySelectorAll('#modeSelector .chip-btn'));
 const levelButtons = Array.from(document.querySelectorAll('#levelSelector .chip-btn'));
+const timeLimitButtons = Array.from(document.querySelectorAll('#timeLimitSelector .chip-btn'));
 
 const resultTitleEl = document.getElementById('resultTitle');
 const newBestPillEl = document.getElementById('newBestPill');
@@ -57,6 +58,7 @@ const state = {
   mode: MODE.TITLE,
   mathMode: 'add',
   levelMode: 'seq',
+  questionLimitMs: DEFAULT_QUESTION_LIMIT_MS,
   lives: MAX_LIVES,
   cleared: 0,
   combo: 0,
@@ -69,7 +71,7 @@ const state = {
   questionStartTime: 0,
   previewRemainingMs: PREVIEW_LIMIT_MS,
   lastCountdownNum: 0,
-  remainingMs: QUESTION_LIMIT_MS,
+  remainingMs: DEFAULT_QUESTION_LIMIT_MS,
   pausedFromMode: null,
   lastFrameTime: 0,
 };
@@ -83,7 +85,7 @@ function loadBestScores() {
 }
 
 function getBestKey() {
-  return `${state.mathMode}:${state.levelMode}`;
+  return `${state.mathMode}:${state.levelMode}:${state.questionLimitMs}`;
 }
 
 function getBestScore() {
@@ -180,7 +182,7 @@ function renderTimer() {
     timerTextEl.textContent = `👀 選択肢をチェック！ (${(Math.max(0, state.previewRemainingMs) / 1000).toFixed(2)}s)`;
     return;
   }
-  const ratio = Math.max(0, Math.min(1, state.remainingMs / QUESTION_LIMIT_MS));
+  const ratio = Math.max(0, Math.min(1, state.remainingMs / state.questionLimitMs));
   timerFillEl.style.width = `${ratio * 100}%`;
   timerFillEl.classList.toggle('warn', ratio <= 0.5 && ratio > 0.25);
   timerFillEl.classList.toggle('danger', ratio <= 0.25);
@@ -218,7 +220,7 @@ function renderPreviewCountdown() {
 
 function beginQuestionPhase() {
   state.mode = MODE.PLAYING;
-  state.remainingMs = QUESTION_LIMIT_MS;
+  state.remainingMs = state.questionLimitMs;
   state.lastFrameTime = performance.now();
   questionTextEl.className = 'question-text';
   questionTextEl.textContent = state.currentQuestion.prompt;
@@ -246,7 +248,7 @@ function nextQuestion() {
   );
   state.previewRemainingMs = PREVIEW_LIMIT_MS;
   state.lastCountdownNum = 0;
-  state.remainingMs = QUESTION_LIMIT_MS;
+  state.remainingMs = state.questionLimitMs;
   state.lastFrameTime = performance.now();
   state.mode = MODE.PREVIEW;
 
@@ -292,7 +294,7 @@ function handleTargetChoice(chosenValue, btnEl) {
   if (state.mode !== MODE.PLAYING) return;
   state.mode = MODE.LOCKED;
 
-  const reactionMs = Math.max(1, Math.round(QUESTION_LIMIT_MS - state.remainingMs));
+  const reactionMs = Math.max(1, Math.round(state.questionLimitMs - state.remainingMs));
   const correct = state.currentQuestion.answer;
 
   if (chosenValue === correct) {
@@ -519,6 +521,15 @@ levelButtons.forEach((btn) => {
     levelButtons.forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     state.levelMode = btn.dataset.level;
+    updateBestHeader();
+  });
+});
+
+timeLimitButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    timeLimitButtons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.questionLimitMs = Number(btn.dataset.limit) || DEFAULT_QUESTION_LIMIT_MS;
     updateBestHeader();
   });
 });
