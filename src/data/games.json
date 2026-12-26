@@ -215,6 +215,50 @@
           "descEn": "Practice 1–9 addition, <18 subtraction, times tables, and derived division—or mix all four."
         }
       ]
+    },
+    {
+      "slug": "badis-badis",
+      "featured": false,
+      "status": "playable",
+      "statusLabelJa": "プレイ可能",
+      "statusLabelEn": "PLAYABLE",
+      "accent": "#0ea5e9",
+      "accentAlt": "#10b981",
+      "titleJa": "ちょっとバディス・バディス",
+      "titleEn": "CHOTTO BADIS BADIS",
+      "subtitleEn": "CAMOUFLAGE HIDE & SEEK",
+      "pitchJa": "背景に合わせて体色が変わる魚「バディスバディス」を隠して、交代で探すターン制かくれんぼゲーム。性格によって動きや点数が変化します。",
+      "pitchEn": "A turn-based camouflage hide-and-seek game. Hide a color-changing Badis badis across 5 underwater worlds, then swap and find it before time runs out.",
+      "tags": ["action", "party"],
+      "tagLabels": [
+        { "id": "action", "ja": "かくれんぼ", "en": "Hide & Seek" },
+        { "id": "party", "ja": "2人対戦", "en": "2-Player" }
+      ],
+      "playUrl": "games/badis-badis/index.html",
+      "bundle": {
+        "sourceDir": "games/badis-badis"
+      },
+      "metrics": [
+        { "value": "5 STAGES", "labelJa": "海中ステージ", "labelEn": "Stages" },
+        { "value": "5 TYPES", "labelJa": "魚の性格", "labelEn": "Personalities" },
+        { "value": "15.0s", "labelJa": "探索時間", "labelEn": "Seek Timer" }
+      ],
+      "mechanics": [
+        {
+          "icon": "🎨",
+          "titleJa": "背景色に合わせてリアルタイム変色",
+          "titleEn": "Real-Time Background Camouflage",
+          "descJa": "サンゴの海・海中の廃墟・深海・沈んだ東京・沈んだ学校の教室のピクセル色をサンプリングし、バディスバディスの体色が自動で溶け込みます。",
+          "descEn": "Samples the live background color underneath your fish so it blends into coral reefs, ruins, deep sea, sunken Tokyo, or a submerged classroom."
+        },
+        {
+          "icon": "🐠",
+          "titleJa": "5種類の性格＆お手つきペナルティ",
+          "titleEn": "5 Fish Personalities & Penalties",
+          "descJa": "「のんき」「びくびく」「臆病」「きまぐれ」「おてんば」の5性格を搭載。間違った場所を触ると減点＆残り時間が減少します。",
+          "descEn": "5 distinct personalities with no spoilers on screen. Wrong taps cost points and remaining seconds."
+        }
+      ]
     }
   ],
   "life": [

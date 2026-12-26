@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ちょっとバディス・バディス — Kuina Tech</title>
+  <meta name="theme-color" content="#071324" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../../index.html">← Kuina Tech</a>
+        <h1 class="game-title">
+          <span aria-hidden="true">🐠</span>
+          <span>ちょっとバディス・バディス</span>
+        </h1>
+      </div>
+      <div class="topbar-right">
+        <div class="score-bar">
+          <div id="p1Pill" class="player-pill">P1: <span id="p1Score">0</span>pt</div>
+          <div id="p2Pill" class="player-pill">P2: <span id="p2Score">0</span>pt</div>
+        </div>
+        <button id="btnMute" class="icon-btn" type="button" aria-label="サウンド切り替え">🔊</button>
+      </div>
+    </header>
+
+    <div id="hudStrip" class="hud-strip hidden">
+      <div class="hud-left">
+        <span id="roundBadge" class="pill-badge">第1ゲーム</span>
+        <span id="roleBadge" class="pill-badge">🙈 P1 隠す</span>
+        <span id="stageBadge" class="pill-badge">🪸 浅いサンゴの海</span>
+        <span id="personalityBadge" class="pill-badge personality">性格：のんき</span>
+        <span id="basePointsBadge" class="pill-badge">⭐ 100pt</span>
+      </div>
+      <div class="hud-right">
+        <span id="timerPill" class="timer-pill hidden">⏱️ 15.0s</span>
+        <button id="btnHidden" class="hide-done-btn hidden" type="button">✅ 隠した！</button>
+      </div>
+    </div>
+
+    <main class="stage">
+      <div id="canvasFrame" class="canvas-frame">
+        <canvas id="gameCanvas"></canvas>
+      </div>
+
+      <!-- Title Overlay -->
+      <section id="titleOverlay" class="overlay" aria-label="ゲーム開始">
+        <div class="card">
+          <div class="card-badge">CAMOUFLAGE HIDE &amp; SEEK</div>
+          <h2>🐠 ちょっとバディス・バディス</h2>
+          <p class="card-desc">
+            背景に合わせて体色が変わる「バディスバディス」を隠して見つけよう！<br />
+            隠す人は魚を動かして<strong>「隠した！」</strong>、探す人は制限時間内にタップで発見！<br />
+            間違った場所を触ると減点＆時間マイナスになります。
+          </p>
+
+          <div style="text-align: left; margin-bottom: 8px; font-size: 0.78rem; font-weight: 700; color: #94a3b8;">
+            ステージ（背景）
+          </div>
+          <div class="stage-grid" id="stageSelector">
+            <button class="chip-btn wide active" type="button" data-stage="random">🎲 ランダム（毎回かわる）</button>
+            <button class="chip-btn" type="button" data-stage="coral">🪸 浅いサンゴの海</button>
+            <button class="chip-btn" type="button" data-stage="ruins">🏛️ 海中の廃墟</button>
+            <button class="chip-btn" type="button" data-stage="deepsea">🌌 深海</button>
+            <button class="chip-btn" type="button" data-stage="tokyo">🗼 沈んだ東京</button>
+            <button class="chip-btn wide" type="button" data-stage="classroom">🏫 沈んだ学校の教室</button>
+          </div>
+
+          <button id="btnStart" class="primary-btn" type="button">🚀 ゲームスタート</button>
+        </div>
+      </section>
+
+      <!-- Handoff Overlay (between Hider and Seeker) -->
+      <section id="handoffOverlay" class="overlay hidden" aria-label="交代画面">
+        <div class="card" style="max-width: 420px;">
+          <div class="card-badge">HANDOFF</div>
+          <h2 id="handoffTitle">🔍 P2 に渡してね！</h2>
+          <p class="card-desc">
+            バディスバディスが隠れました！<br />
+            制限時間 <strong>15秒</strong> 以内にタップして見つけよう。
+          </p>
+          <button id="btnStartSeek" class="primary-btn" type="button">🔍 探すスタート！</button>
+        </div>
+      </section>
+
+      <!-- Round Result Overlay -->
+      <section id="roundOverlay" class="overlay hidden" aria-label="ターン結果">
+        <div class="card">
+          <div id="roundResultBadge" class="card-badge">TURN RESULT</div>
+          <h2 id="roundResultTitle">🎉 みつけた！</h2>
+          <p id="roundResultDesc" class="card-desc"></p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div id="statP1Total" class="stat-value">0 pt</div>
+              <div class="stat-label">P1 合計スコア</div>
+            </div>
+            <div class="stat-box">
+              <div id="statP2Total" class="stat-value">0 pt</div>
+              <div class="stat-label">P2 合計スコア</div>
+            </div>
+            <div class="stat-box">
+              <div id="statFishInfo" class="stat-value">のんき</div>
+              <div class="stat-label">今回の魚（性格）</div>
+            </div>
+            <div class="stat-box">
+              <div id="statMisses" class="stat-value">0回</div>
+              <div class="stat-label">お手つき回数</div>
+            </div>
+          </div>
+
+          <button id="btnNextGame" class="primary-btn" type="button">➡️ 次のゲームへ</button>
+          <button id="btnQuit" class="secondary-btn" type="button">🏠 タイトルへ戻る</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
